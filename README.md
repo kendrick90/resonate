@@ -31,6 +31,7 @@ Then open http://localhost:5180. `npm run build` makes a static site in `dist/` 
 | `src/analysis.ts` | Chords per beat, bars, key, and live chord naming |
 | `src/space/`, `space.html` | Chord space: two 3D views that light up with what the models hear. The donut puts chords that share notes side by side; the space of three-note chords (`triads.ts`, `column.ts`) puts chords close when their notes barely move. The guided patterns play in both (`patterns.ts`, `moves.ts`) |
 | `src/family/`, `shapes.html` | Shapes of music: 20 known maps of notes, chords and keys, each worked out from its own rule, with sources |
+| `src/maths/`, `maths.html` | Flat maps and maths: 14 pieces to drag and hear, from the guitar neck as a chord map to why notes clash and how rhythms are spread. One file per piece, on a shared kit (`kit.ts`) |
 | `src/steady.ts` | Live mode: settles on one chord per strum and holds it while it rings |
 | `src/tuner.ts`, `src/tuner-view.ts` | The guitar tuner |
 | `src/record/`, `record.html` | Guided guitar recording; only runs on the dev server |
