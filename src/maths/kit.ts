@@ -22,6 +22,8 @@ export interface Mounted {
   redraw(): void;
   /** Scrolled out of sight, or another piece has started: stop moving and stop sounding. */
   stop?(): void;
+  /** Show this major or minor chord without a sound, to follow a song played by the page. */
+  chord?(root: number, minor: boolean): void;
 }
 
 export const TAU = Math.PI * 2;

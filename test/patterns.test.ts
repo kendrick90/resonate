@@ -10,7 +10,7 @@ const names = (tiles: number[], flats = false) => tiles.map((t) => tileName(t, f
 const chord = (root: string, quality: (typeof QUALITIES)[number]) => NOTES.indexOf(root) * QUALITIES.length + QUALITIES.indexOf(quality);
 const pattern = (id: string) => PATTERNS.find((p) => p.id === id)!;
 
-test("every tile has three neighbours, each keeping two notes and moving one by a fret or two", () => {
+test("every tile has three neighbours, each keeping two notes and moving one by a semitone or two", () => {
   for (let t = 0; t < TILES; t++) {
     const near = neighbours(t);
     assert.equal(near.length, 3);
@@ -109,11 +109,11 @@ test("sentences about 7ths and neighbours come out right", () => {
   assert.match(said("sevenths"), /Add B for Cmaj7\. Now E, G and B are all sounding, and that is E minor\./);
   assert.match(said("sevenths"), /Add G for Am7\. Now C, E and G are all sounding, and that is C major\./);
   assert.match(said("sevenths"), /Add F for G7\. No second/);
-  assert.match(said("neighbours"), /Keep C and G, move E one fret down to Eb \(blue\): C minor\./);
-  assert.match(said("neighbours"), /Keep C and E, move G two frets up to A \(blue\): A minor\./);
-  assert.match(said("neighbours"), /Keep E and G, move C one fret down to B \(blue\): E minor\./);
+  assert.match(said("neighbours"), /Keep C and G, move E one semitone down to Eb \(blue\): C minor\./);
+  assert.match(said("neighbours"), /Keep C and E, move G two semitones up to A \(blue\): A minor\./);
+  assert.match(said("neighbours"), /Keep E and G, move C one semitone down to B \(blue\): E minor\./);
   assert.match(said("jazz"), /G7, on the 5th note\. Its root G is a fifth below D\..*Cmaj7, on the 1st note\. Its root C is a fifth below G\./);
-  // Only the note the sentence names may move, by as many frets as it says.
+  // Only the note the sentence names may move, by as many semitones as it says.
   const sound = pattern("neighbours").steps.map((s) => s.pitches);
   for (const i of [1, 3, 5]) assert.equal(sound[i].filter((p) => !sound[0].includes(p)).length, 1);
 });

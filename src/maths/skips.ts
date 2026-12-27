@@ -112,9 +112,9 @@ export const skips: Piece = {
         says(`Round the ${t.name}: ${way.map((s) => nameOf(s.chord)).join(", ")}, and back to ${nameOf(way[0].chord)}. Now ${nameOf(chosen.chord)}${i ? `, keeping ${NOTE[shared(way[i - 1].chord, chosen.chord)[0]]}` : ""}.`);
       }, () => { loop = []; board.redraw(); });
     });
-    choice(row(box), "Map", ["The 12 chords with C major", "The 12 with G major"], 0, (i) => {
+    const setMap = choice(row(box), "Map", ["The 12 chords with C major", "The 12 with G major"], 0, (i) => {
       stop();
-      // Both maps are the same picture seven frets apart, so stay at the same place on it.
+      // Both maps are the same picture seven semitones apart, so stay at the same place on it.
       chosen = maps[i][maps[map].indexOf(chosen)];
       map = i;
       choose(chosen);
@@ -132,6 +132,14 @@ export const skips: Piece = {
     }
     function stop() { stopTurn(); loop = []; board.redraw(); }
     choose(chosen, true, false);
-    return { redraw: board.redraw, stop };
+    return {
+      redraw: board.redraw, stop,
+      chord(root, minor) {
+        stop();
+        const wanted = (s: Spot) => s.chord.root === root && s.chord.minor === minor, from = xy(chosen);
+        setMap.set((map = maps.findIndex((spots) => spots.some(wanted))));
+        choose(byDistance(maps[map].filter(wanted), xy, from), true, false);
+      },
+    };
   },
 };

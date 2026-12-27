@@ -34,17 +34,17 @@ export const shiftBetween = (a: number[], b: number[]) => NOTE.map((_, d) => d).
 
 /** What each dial does, and a set of notes it answers to strongly. */
 export const MEANING: Record<number, { name: string; sorts: string; seeks: number[] }> = {
-  1: { name: "Neighbours", sorts: "puts the notes in fret order round the clock, so a long total means notes bunched close together", seeks: [0, 1, 2] },
-  2: { name: "Tritones", sorts: "puts notes 6 frets apart in the same place", seeks: [0, 6] },
-  3: { name: "Major thirds", sorts: "puts notes 4 frets apart in the same place, so each place holds one augmented chord", seeks: [0, 4, 8] },
-  4: { name: "Minor thirds", sorts: "puts notes 3 frets apart in the same place, so each place holds one diminished 7th", seeks: [0, 3, 6, 9] },
+  1: { name: "Neighbours", sorts: "puts the notes in order of pitch round the clock, so a long total means notes bunched close together", seeks: [0, 1, 2] },
+  2: { name: "Tritones", sorts: "puts notes 6 semitones apart in the same place", seeks: [0, 6] },
+  3: { name: "Major thirds", sorts: "puts notes 4 semitones apart in the same place, so each place holds one augmented chord", seeks: [0, 4, 8] },
+  4: { name: "Minor thirds", sorts: "puts notes 3 semitones apart in the same place, so each place holds one diminished 7th", seeks: [0, 3, 6, 9] },
   5: { name: "Fifths", sorts: "puts the notes in the order of the circle of fifths, so the notes of one key sit side by side", seeks: [0, 2, 4, 5, 7, 9, 11] },
-  6: { name: "Whole tones", sorts: "puts notes 2 frets apart in the same place, so the 12 notes fall into two whole-tone halves", seeks: [0, 2, 4, 6, 8, 10] },
+  6: { name: "Whole tones", sorts: "puts notes 2 semitones apart in the same place, so the 12 notes fall into two whole-tone halves", seeks: [0, 2, 4, 6, 8, 10] },
 };
 export const nameOf = (notes: number[]) => { const known = identify(notes); return known ? `${NOTE[known.roots[0]]} ${known.name}` : say(notes).join(" "); };
 
 export function describe(notes: number[], k: number, before?: number[]) {
-  const lead = `On dial ${k} each fret up moves the hand ${k} hour${k > 1 ? "s" : ""} on. That ${MEANING[k].sorts}.`;
+  const lead = `On dial ${k} each semitone up moves the hand ${k} hour${k > 1 ? "s" : ""} on. That ${MEANING[k].sorts}.`;
   if (!notes.length) return `${lead} No notes yet: switch some on.`;
   const { size } = sum(notes, k), best = longest(notes.length, k), out = [lead];
   const hours = [...new Set(notes.map((n) => hour(n, k)))].map((h) => { const here = notes.filter((n) => hour(n, k) === h); return `${list(say(here))} point${here.length > 1 ? "" : "s"} to ${h || 12} o'clock`; });
@@ -68,7 +68,7 @@ export function describe(notes: number[], k: number, before?: number[]) {
 export const dials: Piece = {
   id: "dials",
   title: "Six dials: what a chord is made of",
-  see: "Start with the big dial. Each note of the chord is an arrow pointing to its place on the rim, laid tip to tail, and the thick arrow is the total: long when the notes agree, short when they cancel out. The dials differ only in speed: one fret up moves the hand 1 hour on dial 1, 2 hours on dial 2, and so on.",
+  see: "Start with the big dial. Each note of the chord is an arrow pointing to its place on the rim, laid tip to tail, and the thick arrow is the total: long when the notes agree, short when they cancel out. The dials differ only in speed: one semitone up moves the hand 1 hour on dial 1, 2 hours on dial 2, and so on.",
   tryThis: "Press \"Add one at a time\". Then pick the minor chord: the total points elsewhere but is just as long, on every dial. Then open dial 5 and press \"Up a fifth\".",
   why: "Each dial asks one question; dial 5 asks how well the notes fit one key. Length says how much, direction says where. A minor chord is a major chord in a mirror, so all six lengths match. Keys a fifth apart share six of their seven notes, and dial 5 turns by only one twelfth between them.",
   limits: "Octave, loudness and order are left out. Jason Yust warns that dial 5 shows how scale-like the notes are, not how many fifths they hold: C D E has none, yet it beats C F F#, which has one.",
@@ -204,6 +204,6 @@ export const dials: Piece = {
       look(j);
     });
     show();
-    return { redraw: s.redraw, stop: () => { settle(); s.redraw(); } };
+    return { redraw: s.redraw, stop: () => { settle(); s.redraw(); }, chord: (root, minor) => become(upwards([root, root + (minor ? 3 : 4), root + 7])) };
   },
 };

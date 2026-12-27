@@ -39,7 +39,7 @@ export interface Pattern {
 const C = 0, G = 7, A = 9;
 const major = (pc: number) => (((pc % 12) + 12) % 12) * 2, minor = (pc: number) => major(pc) + 1;
 export const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`);
-const frets = (n: number) => ["no frets", "one fret", "two frets"][Math.abs(n)] + (n < 0 ? " down" : " up");
+const semitones = (n: number) => ["no semitones", "one semitone", "two semitones"][Math.abs(n)] + (n < 0 ? " down" : " up");
 
 /** A chord stacked up from its root, and the same with every note where it is nearest the middle of the neck, so shared notes stay put. */
 export const stacked = (tones: readonly number[]) => tones.map((pc) => 48 + tones[0] + ((pc - tones[0] + 12) % 12));
@@ -107,7 +107,7 @@ function threeNeighbours(tile: number): Pattern {
         look.noteKinds = look.noteKinds.map((k, pc) => (pc === n.to ? SECOND : k));
         const name = tileName(n.tile, true);
         return [
-          { ...look, name, pitches: settled(tileNotes(n.tile)), seconds: 2.8, say: `Keep ${list(n.kept.map((k) => noteName(k, true)))}, move ${noteName(n.from, true)} ${frets(n.by)} to ${noteName(n.to, true)} (blue): ${name}.` },
+          { ...look, name, pitches: settled(tileNotes(n.tile)), seconds: 2.8, say: `Keep ${list(n.kept.map((k) => noteName(k, true)))}, move ${noteName(n.from, true)} ${semitones(n.by)} to ${noteName(n.to, true)} (blue): ${name}.` },
           ...(i < next.length - 1 ? [start(`Back to ${home}.`)] : []),
         ];
       }),
@@ -124,14 +124,14 @@ function fifths(): Pattern {
   let midi = 60;
   return {
     id: "fifths", title: "Round the ring in fifths", stand: { ring: -0.35, tilt: 1.02 },
-    about: "A fifth is seven frets up. Walk in fifths and you meet all 12 notes, going three times round the ring, before you are home.",
+    about: "A fifth is seven semitones up. Walk in fifths and you meet all 12 notes, going three times round the ring, before you are home.",
     steps: path.map((pc, i): Step => {
       // Up a fifth each time, dropping an octave whenever it would climb out of reach.
       if (i) midi += midi + 7 > 72 ? -5 : 7;
       const home = i === path.length - 1;
       return {
         ...walk(path.slice(0, i + 1)), name: noteName(pc), pitches: [midi], seconds: home ? 3 : i ? 0.95 : 1.6,
-        say: !i ? `Start on ${noteName(pc)}. Notes that would climb too high are played an octave lower.` : home ? `Home on ${noteName(pc)} after ${i} fifths, with every note met once.` : `Seven frets up from ${noteName(path[i - 1])} is ${noteName(pc)}.`,
+        say: !i ? `Start on ${noteName(pc)}. Notes that would climb too high are played an octave lower.` : home ? `Home on ${noteName(pc)} after ${i} fifths, with every note met once.` : `Seven semitones up from ${noteName(path[i - 1])} is ${noteName(pc)}.`,
       };
     }),
   };
@@ -144,12 +144,12 @@ function thirds(by: 3 | 4): Pattern {
     id: by === 4 ? "major-thirds" : "minor-thirds", title: by === 4 ? "Round the tube in 3 steps" : "Round the ring in 4 steps", flats,
     // Three major thirds make one hoop of the tube, clearest from the side; four minor thirds go once round the ring.
     stand: by === 4 ? { ring: -1.15, tilt: 0.42 } : { ring: -0.35, tilt: 1.02 },
-    about: by === 4 ? "A major third is four frets up. Three of them go once round the tube and land where they began."
-      : "A minor third is three frets up. Four of them go once round the ring and land where they began.",
+    about: by === 4 ? "A major third is four semitones up. Three of them go once round the tube and land where they began."
+      : "A minor third is three semitones up. Four of them go once round the ring and land where they began.",
     steps: [
       ...path.map((pc, i): Step => ({
         ...walk(path.slice(0, i + 1)), name: noteName(pc, flats), pitches: [60 + i * by], seconds: 1.5,
-        say: !i ? `Start on ${names[0]}.` : i === n ? `${by === 4 ? "Four" : "Three"} more and you are home on ${names[0]}, an octave higher.` : `${by === 4 ? "Four" : "Three"} frets up is ${noteName(pc, flats)}.`,
+        say: !i ? `Start on ${names[0]}.` : i === n ? `${by === 4 ? "Four" : "Three"} more and you are home on ${names[0]}, an octave higher.` : `${by === 4 ? "Four" : "Three"} semitones up is ${noteName(pc, flats)}.`,
       })),
       {
         ...all, notes: all.notes.map((x) => (x ? 1 : 0)), links: all.links.map((x) => (x ? 1 : 0)), name: `${names[0]}${by === 4 ? "aug" : "dim7"}`, pitches: sound, seconds: 3.5,

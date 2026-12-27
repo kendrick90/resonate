@@ -4,6 +4,14 @@ import { longName, mod } from "./geometry.ts";
 import { FAMILIES, FIGURES, type Figure, type Step } from "./figures.ts";
 import { level, play, setSound, voicing } from "./sound.ts";
 import { Stage, readColours } from "./stage.ts";
+import { readColours as readFlatColours, type Piece } from "../maths/kit.ts";
+import { follow, lay, quieten, redraw as redrawFlat } from "../maths/place.ts";
+import { dials } from "../maths/dials.ts";
+import { fokker } from "../maths/fokker.ts";
+import { honeycomb } from "../maths/honeycomb.ts";
+import { nets } from "../maths/nets.ts";
+import { polygons } from "../maths/polygons.ts";
+import { skips } from "../maths/skips.ts";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
@@ -19,12 +27,22 @@ const PROGRESSIONS: { name: string; chords: Step[] }[] = [
   { name: "Round the fifths: C Am Dm G", chords: [C, Am, Dm, G] },
   { name: "By thirds: C E Ab", chords: [C, step(4), step(-4)] },
 ];
+/** The flat map that belongs to a figure, and how the two are related. */
+const FLAT: Record<string, { piece: Piece; lead: string; bold?: string }> = {
+  circles: { piece: polygons, lead: "The same circle of semitones. Here any chord or scale becomes a shape you can turn." },
+  tonnetz: { piece: honeycomb, lead: "This is the ring above, cut open twice and unrolled, so no name hides at the back. Its chords are also the chicken-wire torus further down." },
+  "other-tunings": { piece: fokker, lead: "Where 19 and 31 come from: each tile here, rolled up, closes into a ring like the ones above." },
+  "small-loops": { piece: skips, bold: "For contrast.", lead: "Every step above keeps two notes. Here every step keeps exactly one." },
+  "cone-of-kinds": { piece: nets, lead: "Each kind of chord on the cone is a set of three gaps. Pick the gaps and see the net that chord makes." },
+  "key-torus": { piece: dials, lead: "The ring above is drawn from two of these dials, number 5 and number 3." },
+};
 const PACE = 1500;
 const stepName = (c: Step) => longName({ root: mod(c.k * 7, 12), kind: c.minor ? "min" : "maj" });
 const short = (c: Step) => stepName(c).replace(" major", "maj").replace(" minor", "m");
 
 readColours();
-const recolour = () => { readColours(); exhibits.forEach((x) => x.redraw()); };
+readFlatColours();
+const recolour = () => { readColours(); readFlatColours(); exhibits.forEach((x) => x.redraw()); redrawFlat(); };
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour);
 
 /** One figure on the page: its drawing, its words and where the marker is. */
@@ -86,6 +104,7 @@ class Exhibit {
   /** Someone moved the chord in this figure by hand. */
   private go(to: unknown) {
     stop();
+    quieten();
     this.travel(to);
     const place = this.figure.place(to, this.mode);
     play(place.exact ?? voicing(place.tones));
@@ -146,9 +165,11 @@ class Exhibit {
 const exhibits = FIGURES.map((f) => new Exhibit(f));
 const byId = new Map(FIGURES.map((f, i) => [f.id, exhibits[i]]));
 for (const family of FAMILIES) {
-  $("contents").append(el("div", {}, el("h3", { textContent: family.title }), el("ul", {}, ...family.figures.map((f) => el("li", {}, el("a", { href: `#${f.id}`, textContent: f.title }))))));
-  $("gallery").append(el("section", { className: "family" }, el("h2", { textContent: family.title }), el("p", { textContent: family.intro }), ...family.figures.map((f) => byId.get(f.id)!.root)));
+  $("contents").append(el("div", {}, el("h3", { textContent: family.title }), el("ul", {}, ...family.figures.flatMap((f) => [el("li", {}, el("a", { href: `#${f.id}`, textContent: f.title })), ...(FLAT[f.id] ? [el("li", { className: "flat-link" }, el("a", { href: `#${FLAT[f.id].piece.id}`, textContent: `Flat: ${FLAT[f.id].piece.title}` }))] : [])]))));
+  $("gallery").append(el("section", { className: "family" }, el("h2", { textContent: family.title }), el("p", { textContent: family.intro }), ...family.figures.map((f) => { const { root } = byId.get(f.id)!; return FLAT[f.id] ? el("div", { className: "pair" }, root) : root; })));
 }
+// These measure themselves as they are made, so they go in once the page is standing.
+for (const [id, { piece, lead, bold }] of Object.entries(FLAT)) lay(piece, byId.get(id)!.root.parentElement!, { lead, bold, touched: () => stop() });
 // Only figures on or near the screen are drawn at all.
 const watcher = new IntersectionObserver((seen) => {
   for (const s of seen) {
@@ -170,12 +191,14 @@ let timer = 0;
 function sound(i: number) {
   at = i;
   const c = song.chords[i], root = c.k * 7;
+  quieten();
   for (const x of exhibits) if (x.visible) x.chord(c);
+  follow(mod(root, 12), c.minor);
   play(voicing([root, root + 7, root + (c.minor ? 3 : 4)]), PACE / 1000);
   chips();
 }
 function chips() { [...$("chords").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === at))); }
-function stop() { clearInterval(timer); timer = 0; at = -1; $("play").textContent = "Play the chords"; chips(); }
+function stop() { follow(); clearInterval(timer); timer = 0; at = -1; $("play").textContent = "Play the chords"; chips(); }
 function choose(i: number) {
   stop();
   song = PROGRESSIONS[i];

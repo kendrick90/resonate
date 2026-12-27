@@ -18,6 +18,12 @@ main { max-width: 76rem; }
 .family > p { color: var(--soft); margin-top: .25rem; }
 article { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr); gap: 1rem 2.25rem; align-items: start; padding: 2rem 0; border-bottom: 1px solid var(--line); scroll-margin-top: .5rem; }
 article:last-child { border-bottom: 0; }
+/* A solid shape and its flat map, as one block. */
+.pair { border-bottom: 1px solid var(--line); }
+.pair:last-child { border-bottom: 0; }
+.pair > article { border-bottom: 0; }
+.pair > article + article { padding-top: .5rem; }
+#contents .flat-link { padding-left: .9rem; }
 .stage { position: sticky; top: .75rem; }
 .stage canvas { display: block; width: 100%; height: min(34rem, 74vh); touch-action: pan-y; cursor: grab; border-radius: .75rem; user-select: none; -webkit-user-select: none; }
 .stage canvas:active { cursor: grabbing; }

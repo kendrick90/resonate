@@ -61,7 +61,7 @@ export const tileName = (tile: number, flats = false) => `${noteName(tile >> 1, 
 /** The same for any chord name: "D" becomes "D major" and "Dm" "D minor"; "Dm7" already can't be mistaken for a note. */
 export const fullName = (name: string) => name.replace(/^([A-G][#b]?)(m?)$/, (_, root, minor) => `${root} ${minor ? "minor" : "major"}`);
 
-export interface Neighbour { tile: number; kept: number[]; from: number; to: number; /** Frets the one moving note moves: up is positive. */ by: number }
+export interface Neighbour { tile: number; kept: number[]; from: number; to: number; /** Semitones the one moving note moves: up is positive. */ by: number }
 /** The tiles across a tile's three edges: each keeps two notes and moves the third. */
 export function neighbours(tile: number): Neighbour[] {
   const mine = tileNotes(tile);

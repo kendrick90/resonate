@@ -161,7 +161,7 @@ const circles = figure<Tones>({
   id: "circles",
   title: "Two circles of 12 notes",
   point: "one note, whichever octave it is in.",
-  step: "a semitone (one fret) on the first circle, a fifth (seven frets) on the second.",
+  step: "a semitone on the first circle, a fifth (seven semitones) on the second.",
   shape: "Twelve semitones, or twelve fifths, bring you back to the letter you started on, so either line closes into a circle. Number the notes 0 to 11 and multiply by 7, dropping whole octaves, and one circle turns into the other. The star you see is the other circle's path.",
   who: "Mykola Diletsky drew the circle of fifths in the late 1670s; Johann David Heinichen drew his own in 1711. Counting notes as 0 to 11, and multiplying by 7, is 20th-century music theory.",
   links: [["Circle of fifths", "https://en.wikipedia.org/wiki/Circle_of_fifths"], ["Multiplying notes by 7", "https://en.wikipedia.org/wiki/Multiplication_(music)"]],
@@ -216,7 +216,7 @@ const doubleHelix = figure<Tones>({
   id: "double-helix",
   title: "Shepard's double helix",
   point: "one note in one particular octave.",
-  step: "a whole tone (two frets) along a strand, or a semitone across to the other strand.",
+  step: "a whole tone (two semitones) along a strand, or a semitone across to the other strand.",
   shape: "Keep height for pitch, but let direction follow the circle of fifths instead. The 12 notes then split into two strands, each a whole-tone scale, winding round each other. The seven notes of a major key all land on one side, because they sit next to each other on the circle of fifths.",
   who: "Roger Shepard, 1982. Fifths are close here but semitones are far apart, so he went on to wind it round a torus in four dimensions, which brings the circle of semitones back. In the 2025 tests musicians' ratings also rose at fourths and fifths, as this shape predicts. Untrained listeners' ratings did not.",
   links: [["Shepard 1982", "https://doi.org/10.1037/0033-295X.89.4.305"], ["Who hears a helix? (Marjieh and others, 2025 preprint)", "https://www.biorxiv.org/content/10.1101/2023.06.13.544763v4"]],
@@ -310,9 +310,9 @@ const pureCorners = (s: Pure) => g.corners([s.a, s.b], s.kind === "min");
 const pure = figure<Pure>({
   id: "pure-net",
   title: "The endless net of pure notes",
-  point: "one note, tuned by ear so that it rings without beating. The small number is how far it is from your nearest fret, in cents (100 cents is one fret).",
+  point: "one note, tuned by ear so that it rings without beating. The small number is how far it is from the nearest of the usual 12 notes, in cents (100 cents is one semitone).",
   step: "right: a pure fifth (3:2). Up to the right: a pure major third (5:4).",
-  shape: "It does not close at all. Pure fifths and thirds never land exactly where they began, so the same letter keeps coming back at a slightly different pitch and the net runs on for ever. To close it, the notes must be nudged slightly out of tune, as a guitar's equal frets do.",
+  shape: "It does not close at all. Pure fifths and thirds never land exactly where they began, so the same letter keeps coming back at a slightly different pitch and the net runs on for ever. To close it, the notes must be nudged slightly out of tune, as the equal steps of a piano are.",
   who: "Leonhard Euler drew the first one in 1739. In the 1800s Arthur von Oettingen and Hugo Riemann made it a map of harmony, the Tonnetz (German for tone net).",
   links: [["Tonnetz", "https://en.wikipedia.org/wiki/Tonnetz"], ["Euler's figure (Nicolas Meeùs)", "https://europeanmusictheory.eu/eulers-tonnetz/"], ["Do singers really drift? (Devaney and others, 2012)", "https://archives.ismir.net/ismir2012/paper/000511.pdf"]],
   tryThis: "Play C, Am, Dm, G at the bottom of the page. Each chord keeps the notes it shares with the last, yet the next C arrives 22 cents flat, somewhere else on the net. Real singers mostly correct for this and drift much less.",
@@ -342,7 +342,7 @@ const pure = figure<Pure>({
     const drift = g.cents(g.ratio(b.a, b.b)) - g.cents(g.ratio(0, 0)) - (b.kind && b.a + 4 * b.b === 0 ? 0 : NaN), wrapped = mod(drift + 600, 1200) - 600;
     if (Math.abs(wrapped) > 1) return { say: `This C is ${Math.abs(Math.round(wrapped))} cents ${wrapped < 0 ? "lower" : "higher"} than the C you began on.` };
     const kept = b.kind && a.kind ? pureCorners(b).filter((p) => pureCorners(a).some((q) => q[0] === p[0] && q[1] === p[1])).length : -1;
-    return { say: kept < 0 ? `${pureName(b)}, ${signed(g.offFret(g.ratio(b.a, b.b)))} cents from the fret.` : ["No notes stay.", "1 note stays, at exactly the same pitch.", "2 notes stay, at exactly the same pitch.", "The same chord again."][kept] };
+    return { say: kept < 0 ? `${pureName(b)}, ${signed(g.offFret(g.ratio(b.a, b.b)))} cents from the usual note.` : ["No notes stay.", "1 note stays, at exactly the same pitch.", "2 notes stay, at exactly the same pitch.", "The same chord again."][kept] };
   },
 });
 
@@ -352,7 +352,7 @@ const seven = figure<Pure>({
   id: "seventh-dimension",
   title: "Pure notes in three dimensions",
   point: "one pure note, as in the net above. The lower layer is that same net.",
-  step: "a pure fifth, a pure major third or, new here, up a layer by a harmonic seventh (7:4), a note about a third of a fret flat of the usual seventh.",
+  step: "a pure fifth, a pure major third or, new here, up a layer by a harmonic seventh (7:4), a note about a third of a semitone flat of the usual seventh.",
   shape: "Fifths, thirds and harmonic sevenths are built on the prime numbers 3, 5 and 7, and no amount of one ever adds up to another. Three independent directions need three dimensions. With equal steps, a seventh chord tuned 4:5:6:7 is a pyramid with four equal sides.",
   who: "Euler counted 7 among the pillars of harmony in the 1770s. Adriaan Fokker described this three-dimensional lattice in 1969, and Martin Vogel built a theory of harmony on it in 1976. Others, such as Christopher Longuet-Higgins, held that ordinary Western harmony needs only fifths and thirds.",
   links: [["Fokker's own article, 1969", "https://www.huygens-fokker.org/docs/fokkerpb.html"], ["The case for only fifths and thirds (Steedman 2002)", "https://homepages.inf.ed.ac.uk/steedman/papers/music/l_h_theory.pdf"], ["The lattice with equal steps", "https://en.wikipedia.org/wiki/Modulatory_space"]],
@@ -380,7 +380,7 @@ const seven = figure<Pure>({
   },
   pick: (id) => { const [a, b, c] = id.split(",").map(Number); return { a, b, c: c ? 1 : 0 }; },
   moves: ({ a, b, c = 0 }) => ([["Up a fifth", 1, 0, 0], ["Down a fifth", -1, 0, 0], ["Up a major third", 0, 1, 0], ["Down a major third", 0, -1, 0], ["Up a harmonic seventh", 0, 0, 1], ["Down a harmonic seventh", 0, 0, -1]] as const).filter(([, x, y, z]) => inSolid(a + x, b + y, c + z)).map(([label, x, y, z]) => ({ label, to: { a: a + x, b: b + y, c: c + z } })),
-  way: (_, b) => ({ say: b.kind === "maj" ? "Four notes in the simple ratio 4:5:6:7." : b.kind ? "Three notes, all on the lower layer." : `${pureName(b)}, ${signed(g.offFret(g.ratio(b.a, b.b, b.c)))} cents from the fret.` }),
+  way: (_, b) => ({ say: b.kind === "maj" ? "Four notes in the simple ratio 4:5:6:7." : b.kind ? "Three notes, all on the lower layer." : `${pureName(b)}, ${signed(g.offFret(g.ratio(b.a, b.b, b.c)))} cents from the usual note.` }),
 });
 
 /** A chord or a single note in an equal tuning of any size; root counted in that tuning's own steps. */
@@ -432,7 +432,7 @@ const tonnetz = figure<Tuned>({
   title: "The Tonnetz, rolled into a ring",
   point: "one of the 12 notes. Each triangle is then a chord: strong colour for major, pale for minor.",
   step: "a fifth, a major third or a minor third.",
-  shape: "With equal frets, three major thirds bring you back to the same note, and so do four minor thirds. The endless net above can therefore be rolled up one way into a tube and the other way into a ring. That shape, a doughnut's surface, is called a torus. It shows which chords share notes, not how far notes move: F major is two tiles from C major and F minor three, yet F minor takes less movement. Dmitri Tymoczko argues that as a map of moving notes it is not truly a torus. For that, see Cube Dance.",
+  shape: "With 12 equal steps, three major thirds bring you back to the same note, and so do four minor thirds. The endless net above can therefore be rolled up one way into a tube and the other way into a ring. That shape, a doughnut's surface, is called a torus. It shows which chords share notes.",
   who: "Euler's net of 1739, closed up by modern theorists such as David Lewin, Brian Hyer and Richard Cohn, who read it in equal tuning. In 2016 Andrew Milne and Simon Holland asked 35 listeners how alike pairs of chords sounded: steps on this net matched their answers well.",
   links: [["Tonnetz", "https://en.wikipedia.org/wiki/Tonnetz"], ["Three kinds of distance (Tymoczko 2009)", "https://dmitri.mycpanel.princeton.edu/files/publications/distance.pdf"], ["Is it really a torus? (Tymoczko 2012)", "https://dmitri.mycpanel.princeton.edu/tonnetzes.pdf"], ["Tested on listeners (Milne and Holland 2016)", "https://oro.open.ac.uk/45862/"], ["In its defence: nets of shared notes (Yust)", "https://people.bu.edu/jyust/yustTonnetzSub.pdf"], ["Open it full size as Chord space", "space.html"]],
   tryThis: "Step to a neighbouring chord: only one corner of the triangle moves.",
@@ -444,7 +444,7 @@ const tunings = figure<Tuned>({
   title: "The same net with 19 or 31 notes",
   point: "one note of an octave cut into 19 or 31 equal steps instead of 12.",
   step: "that tuning's nearest fifth, major third or minor third.",
-  shape: "Still a torus, tiled differently. Four fifths up and a major third down still lead home, as on a guitar. But three major thirds do not: in these tunings G# and Ab are two different notes, so the ring has to be longer. With 31 steps the thirds are almost pure.",
+  shape: "Still a torus, tiled differently. Four fifths up and a major third down still lead home, as with 12 notes. But three major thirds do not: in these tunings G# and Ab are two different notes, so the ring has to be longer. With 31 steps the thirds are almost pure.",
   who: "31 notes: Nicola Vicentino's keyboard of 1555 came close, and Christiaan Huygens described 31 equal steps in 1691. Michael Catanzaro proved in 2011 which nets close into a torus: nearly all, as the number of notes grows.",
   links: [["Which nets make a torus", "https://arxiv.org/abs/1612.03519"], ["31 equal steps", "https://en.wikipedia.org/wiki/31_equal_temperament"], ["Fitting the 12-note net into 19 (preprint)", "https://arxiv.org/abs/2606.11246"]],
   tryThis: "Play C major in each tuning. In 31 it sounds stiller, because its third is nearly pure.",
@@ -542,7 +542,7 @@ const chicken = figure<Named>({
   id: "chicken-wire",
   title: "The chicken-wire torus",
   point: "one of the 24 major and minor chords.",
-  step: "keep two notes and move the third, by one or two frets, to make another major or minor chord. Every chord has exactly three such neighbours.",
+  step: "keep two notes and move the third, by one or two semitones, to make another major or minor chord. Every chord has exactly three such neighbours.",
   shape: "This is the Tonnetz turned inside out: put a dot in every triangle and join the triangles that touch. It closes for the same reason. Each six-sided cell is one note, ringed by the six chords that contain it.",
   who: "Derek Waller drew this graph on a torus in 1978; Jack Douthett and Peter Steinbach gave it its name in 1998. The three moves go back to Hugo Riemann in the 1880s. In 1998 Carol Krumhansl checked them against listeners: counting these moves predicts well how far apart chords seem, and it predicts better still if a jump of a fifth also counts as one move.",
   links: [["Waller 1978", "https://www.cambridge.org/core/journals/mathematical-gazette/article/some-combinatorial-aspects-of-the-musical-chords/FCC4737D092C7F5ED85B08630C4301A8"], ["Waller and Douthett–Steinbach in context", "https://arxiv.org/abs/0711.1873"], ["The three moves", "https://en.wikipedia.org/wiki/Neo-Riemannian_theory"], ["Tested on listeners (Krumhansl 1998, saved copy)", "https://web.archive.org/web/20230621030403/http://music.psych.cornell.edu/articles/tonality/PerceivedTriadDistance.pdf"], ["Is it really a torus? (Tymoczko 2012)", "https://dmitri.mycpanel.princeton.edu/tonnetzes.pdf"]],
@@ -598,7 +598,7 @@ const loops = figure<Named>({
   id: "small-loops",
   title: "Small loops and spiders",
   point: "one of the 24 major and minor chords; in the third view, also the four augmented chords (C, E and G#, evenly spaced).",
-  step: "one note moves by one fret, or in the loops of eight sometimes two frets.",
+  step: "one note moves by one semitone, or in the loops of eight sometimes two semitones.",
   shape: "Take the same-root move and one other chicken-wire move in turn and you soon come round. Same root then other shared pair closes after six chords, using only six different notes: a hexatonic loop, and there are four. Same root then relative closes after eight: an octatonic loop, and there are three. A Weitzmann region is the six chords one semitone away from a single augmented chord.",
   who: "Carl Friedrich Weitzmann described his regions in 1853; Richard Cohn mapped the hexatonic loops in 1996 and brought Weitzmann back in 2000. Loops of eight: Cohn followed one through Schubert in 1997, and Douthett and Steinbach charted them in 1998.",
   links: [["Cohn's loops and Weitzmann's regions", "https://arxiv.org/abs/1805.11087"], ["Review of Cohn's book", "https://www.mtosmt.org/issues/mto.12.18.3/mto.12.18.3.yust.php"], ["Loops of six and eight on the net", "https://arxiv.org/abs/2505.08752"]],
@@ -636,11 +636,11 @@ const cubes = figure<Named>({
   id: "cube-dance",
   title: "Cube Dance",
   point: "a major, minor or augmented chord.",
-  step: "one note moves by one semitone (one fret). Nothing else counts as a step.",
-  shape: "Each hexatonic loop of six fits between two augmented chords to make the eight corners of a cube. The four cubes meet corner to corner in a ring, because raising every note by four frets, one fret at a time, ends on the same augmented chord.",
+  step: "one note moves by one semitone. Nothing else counts as a step.",
+  shape: "Each hexatonic loop of six fits between two augmented chords to make the eight corners of a cube. The four cubes meet corner to corner in a ring, because raising every note by four semitones, one semitone at a time, ends on the same augmented chord.",
   who: "Jack Douthett and Peter Steinbach, published in 1998. Later work showed that it sits exactly at the heart of the three-note space further down.",
   links: [["Cube Dance and its one rule (Popoff and others)", "https://arxiv.org/abs/1611.02249"], ["Why its distances can be trusted (Tymoczko 2010)", "https://www.mtosmt.org/issues/mto.10.16.1/mto.10.16.1.tymoczko.html"]],
-  tryThis: "From C major, choose C augmented. From there six chords are one fret away.",
+  tryThis: "From C major, choose C augmented. From there six chords are one semitone away.",
   model: () => ({ pitch: 0.85, yaw: -0.2, tiles: CUBES.tiles, dots: [...CUBES.find.values()].map((c) => chordDot(c, cubeAt(c.notes), c.kind === "aug" ? 1.05 : 0.9)), lines: CUBES.lines }),
   start: g.named(0, "maj"),
   place: chordPlace,
@@ -685,12 +685,12 @@ const stripTile = (mode: number, s: number, ds: number, a: number, b: number): T
 const mobius = figure<number[]>({
   id: "mobius",
   title: "Every two-note chord",
-  point: "two notes sounding together, whichever octave each is in. Points between the dots are pairs between the frets.",
+  point: "two notes sounding together, whichever octave each is in. Points between the dots are pairs tuned in between.",
   step: "one of the two notes moves by a semitone.",
   shape: "The order of two notes does not matter: C with G is the same sound as G with C. So the square of all pairs is folded in half. The two ends of the folded sheet hold the same pairs in opposite order, so they only join with half a twist. That makes a Möbius strip. Its single edge is made of doubled notes (C with C), and down the middle run the tritones, the most even pairs.",
   who: "Dmitri Tymoczko, in Science, 2006.",
   links: [["Tymoczko 2006, The Geometry of Musical Chords", "https://dmitri.mycpanel.princeton.edu/files/publications/science.pdf"], ["A review of his book", "https://www.mtosmt.org/issues/mto.11.17.3/mto.11.17.3.hook.php"]],
-  tryThis: "Slide the shape up one fret again and again. After six frets you have been once round, and are on the other side of the middle.",
+  tryThis: "Slide the shape up one semitone again and again. After six semitones you have been once round, and are on the other side of the middle.",
   modes: ["Joined up", "Cut open"],
   model: (mode) => {
     const at = pairAt(mode), pairs = g.multisets(2);
@@ -709,7 +709,7 @@ const mobius = figure<number[]>({
   place: (n) => ({ name: pairName(n), lit: [pairId(n)], tones: n }),
   chord: (c) => [pcOf(c), pcOf(c) + 7],
   pick: (id) => { const [a, b] = id.split(",").map(Number); return b - a === 5 ? [b, a + 12] : [a, b]; },
-  moves: (n) => [["Both up a fret", 1, 1], ["Both down a fret", -1, -1], [`${g.NOTE[mod(n[0], 12)]} up a semitone`, 1, 0], [`${g.NOTE[mod(n[0], 12)]} down a semitone`, -1, 0], [`${g.NOTE[mod(n[1], 12)]} up a semitone`, 0, 1], [`${g.NOTE[mod(n[1], 12)]} down a semitone`, 0, -1]].map(([label, a, b]) => ({ label: label as string, to: [n[0] + (a as number), n[1] + (b as number)] })),
+  moves: (n) => [["Both up a semitone", 1, 1], ["Both down a semitone", -1, -1], [`${g.NOTE[mod(n[0], 12)]} up a semitone`, 1, 0], [`${g.NOTE[mod(n[0], 12)]} down a semitone`, -1, 0], [`${g.NOTE[mod(n[1], 12)]} up a semitone`, 0, 1], [`${g.NOTE[mod(n[1], 12)]} down a semitone`, 0, -1]].map(([label, a, b]) => ({ label: label as string, to: [n[0] + (a as number), n[1] + (b as number)] })),
   way: (a, b, mode) => { const l = g.laziest(a, b); return { path: glide(a, l.moves, pairAt(mode)), count: l.total, say: "Each note goes to its nearest new place." }; },
   unit: "semitones moved, as power chords",
 });
@@ -901,7 +901,7 @@ export const FAMILIES: { title: string; intro: string; figures: Figure[] }[] = [
   { title: "Notes", intro: "Each dot is a single note.", figures: [circles, helix, doubleHelix, cone] },
   { title: "Nets of notes", intro: "Each dot is still a note, but now three neighbours make a chord.", figures: [pure, seven, tonnetz, tunings, harmonicStrip] },
   { title: "Maps of chords", intro: "Each dot is a whole chord, and lines join chords that are one small change apart.", figures: [chicken, loops, cubes, towers, chordal] },
-  { title: "Every chord there could be", intro: "Here even the gaps between the dots are chords, with notes between the frets.", figures: [mobius, prism, types] },
+  { title: "Every chord there could be", intro: "Here even the gaps between the dots are chords, with notes tuned in between.", figures: [mobius, prism, types] },
   { title: "Maps of keys", intro: "Each dot is a whole key, or the chord that stands for it.", figures: [weber, listeners, spiralArray] },
 ];
 export const FIGURES = FAMILIES.flatMap((f) => f.figures);

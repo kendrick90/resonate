@@ -140,8 +140,8 @@ function thirds(by: 3 | 4) {
   const flats = by === 3, path = lap(by), n = path.length - 1, name = (p: number) => placeName(p, flats), step = movement(path[0], path[1]).total;
   const hub = placeOf(C, [0, 4, 8]), round = path.slice(0, n);
   return tour(by === 4 ? "major-thirds" : "minor-thirds", by === 4 ? "Round the column in 3 steps" : "Round the ring in 4 steps", by === 4
-    ? "Major chords four frets apart sit at the same point of the ring, on the three sides of the column."
-    : "Major chords three frets apart are a quarter turn from each other. Four of them go once round the ring.", [
+    ? "Major chords four semitones apart sit at the same point of the ring, on the three sides of the column."
+    : "Major chords three semitones apart are a quarter turn from each other. Four of them go once round the ring.", [
     ...path.map((at, i): Draft => ({
       at, name: name(at), pitches: settled(PLACES[at].notes), seconds: 2,
       say: !i ? `Start on ${name(at)}.` : i === n ? `${by === 4 ? "Four" : "Three"} more and you are home on ${name(at)}.` : move(path[i - 1], at, flats),

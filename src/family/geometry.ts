@@ -159,7 +159,7 @@ export function route(graph: Graph, from: string, to: string): string[] {
 
 export interface Spot { sum: number; gaps: number[] }
 /**
- * Where a chord of any notes, even between the frets, sits in the space of all chords of that size.
+ * Where a chord of any notes, even ones tuned in between, sits in the space of all chords of that size.
  * `sum` (0 to 12) says how high it is overall; `gaps` are the distances between neighbouring notes round the octave.
  * Going up 12 in sum brings back the same chord with its gaps shifted one place, which is why the ends join with a twist.
  */
@@ -276,7 +276,7 @@ export function ratio(a: number, b: number, c = 0) {
   return r / 2 ** Math.floor(Math.log2(r) + 1e-12);
 }
 export const cents = (r: number) => 1200 * Math.log2(r);
-/** How far a pure note is from the nearest fret, in cents (hundredths of a semitone). */
+/** How far a pure note is from the nearest of the 12 equal notes, in cents (hundredths of a semitone). */
 export const offFret = (r: number) => cents(r) - 100 * Math.round(cents(r) / 100);
 /** Fifths, thirds and harmonic sevenths as three directions with equal steps, so 4:5:6:7 is a regular pyramid. */
 export const solid = (a: number, b: number, c: number): V3 => [a + b / 2 + c / 2, c * Math.sqrt(2 / 3), -((b * Math.sqrt(3)) / 2 + (c * Math.sqrt(3)) / 6)];

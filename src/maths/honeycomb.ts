@@ -171,6 +171,9 @@ export const honeycomb: Piece = {
     }
     function stop() { stopTurn(); sounding = undefined; board.redraw(); }
     choose(chosen, false);
-    return { redraw: board.redraw, stop };
+    return {
+      redraw: board.redraw, stop,
+      chord(root, minor) { stop(); choose(byDistance(all.filter((p) => p.kind === (minor ? "min" : "maj") && pcAt(p.at) === root), xy, xy(chosen)), false); },
+    };
   },
 };

@@ -66,7 +66,7 @@ export function called(notes: number[]) {
 }
 /** What each choice sounds like, in the order of CHOICES. */
 export const ABOUT = [
-  "three frets in a row, a tight cluster", "a semitone and a whole tone, side by side", "a semitone next to a minor third", "part of a major seventh chord",
+  "three neighbouring notes, a tight cluster", "a semitone and a whole tone, side by side", "a semitone next to a minor third", "part of a major seventh chord",
   "a semitone with a tritone, very tense", "three notes a whole tone apart", "part of a minor seventh chord", "part of a seventh chord such as C7, or of its darker cousin Cm7b5",
   "suspended chords", "diminished chords", "major and minor chords", "augmented chords",
 ];
@@ -74,7 +74,7 @@ export const ABOUT = [
 export const nets: Piece = {
   id: "nets",
   title: "Twelve nets from three notes",
-  see: "Choose the gaps in a three-note chord, counted in semitones (one fret each). Every dot is a note, every shaded triangle is that chord, and every plain triangle is its mirror image, with the gaps in the other order.",
+  see: "Choose the gaps in a three-note chord, counted in semitones. Every dot is a note, every shaded triangle is that chord, and every plain triangle is its mirror image, with the gaps in the other order.",
   tryThis: "Start with 3-4-5, the usual net of major and minor chords. Then try 2-5-5 for sus chords and 1-4-7 for a jazzier colour, and step across the lines to hear two notes stay while one moves.",
   why: "The famous map of major and minor chords is one of a family. There are exactly 12 ways to fill an octave with three gaps, and each lays out its own net, where one step across a line keeps two notes. Some close into a donut, others into bands or small pyramids.",
   limits: "The flat drawing is only honest while all three gaps are different and none is 6. Otherwise it repeats chords or splits pieces that belong together, and a note under the drawing says so. Nearness here means shared notes; it does not promise that two chords sound good together.",
@@ -136,6 +136,13 @@ export const nets: Piece = {
       sound(pitches, { at: 0.75, seconds: 2, keep: true });
     }
     choose(chosen, false);
-    return { redraw: board.redraw };
+    return {
+      redraw: board.redraw,
+      // Only the net of thirds is made of major and minor chords; the others stay as they are.
+      chord(root, minor) {
+        const wanted = sorted([root, root + (minor ? 3 : 4), root + 7].map((n) => mod(n, 12))).join(), found = all.filter((t) => key(t) === wanted);
+        if (found.length) choose(byDistance(found, centre, centre(chosen)), false);
+      },
+    };
   },
 };

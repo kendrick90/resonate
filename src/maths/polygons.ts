@@ -91,7 +91,7 @@ export const polygons: Piece = {
   title: "Shapes that turn into themselves",
   see: "Each chord or scale is the shape its notes make in the circle of 12. The dashed outline is where it started. The small pictures show all 12 turns; pale ones repeat an earlier one.",
   tryThis: "Pick the diminished 7th and turn it three times. The ringed corner has moved, but the shape covers the same four notes.",
-  why: "Moving a chord up a fret turns its shape one step. A lopsided shape needs the whole circle to come back, so there are 12 major scales. Regular ones fit sooner: there are only 4 augmented chords, 3 diminished sevenths and 2 whole-tone scales. That is why a diminished 7th grip gives the same four notes, in another order, three frets up.",
+  why: "Moving a chord up a semitone turns its shape one step. A lopsided shape needs the whole circle to come back, so there are 12 major scales. Regular ones fit sooner: there are only 4 augmented chords, 3 diminished sevenths and 2 whole-tone scales. That is why a diminished 7th moved up three semitones gives the same four notes, in another order.",
   limits: "Even does not mean better, and the circle ignores which octave a note is in. Olivier Messiaen named seven scales that repeat early and wrote that no others were possible. Reza Akhtar counts ten with six or more notes; the three left out all have exactly six, and it is not clear what Messiaen meant his list to cover.",
   who: "John Clough and Jack Douthett described the evenest scales in 1991; the measure used here, explained by Erik Demaine and others, adds up the straight lines between all the notes, and 0 means side by side. Messiaen's list is from 1944. Trying every set of notes for this page gave 15 kinds with fewer than 12 positions, the same number as Akhtar's formula.",
   links: [["Demaine and others (free copy)", "https://arxiv.org/pdf/0705.4085"], ["Akhtar on Messiaen's scales (author's copy)", "https://reza-akhtar.github.io/research/final/mlt.pdf"]],
@@ -186,6 +186,6 @@ export const polygons: Piece = {
       return false;
     });
     show(false);
-    return { redraw: s.redraw, stop: () => { shown = goal; s.stop(); s.redraw(); } };
+    return { redraw: s.redraw, stop: () => { shown = goal; s.stop(); s.redraw(); }, chord: (root, minor) => begin(upwards([root, root + (minor ? 3 : 4), root + 7])) };
   },
 };

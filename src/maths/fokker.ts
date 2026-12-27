@@ -39,8 +39,8 @@ const colour = (k: Block, s: number, alpha = 1) => {
 const signed = (x: number) => `${Math.abs(x).toFixed(1)} cents ${x < 0 ? "lower" : "higher"}`;
 
 export function describe(k: Block, s: number, copy: Pair) {
-  const up = height(tile(k)[s]), fret = Math.abs(up - 100 * Math.round(up / 100));
-  const name = !s ? `Step 0 of ${k.n}: C, where we start.` : `Step ${s} of ${k.n}${k.n === 12 ? `, ${NOTE[s]}` : ""}: ${up.toFixed(1)} cents above C, ${fret < 0.05 ? "right on a guitar fret" : `${fret.toFixed(1)} cents away from the nearest guitar fret`}.`;
+  const up = height(tile(k)[s]), semitone = Math.abs(up - 100 * Math.round(up / 100));
+  const name = !s ? `Step 0 of ${k.n}: C, where we start.` : `Step ${s} of ${k.n}${k.n === 12 ? `, ${NOTE[s]}` : ""}: ${up.toFixed(1)} cents above C, ${semitone < 0.05 ? "right on one of the usual 12 notes" : `${semitone.toFixed(1)} cents away from the nearest of the usual 12 notes`}.`;
   if (!copy[0] && !copy[1]) return `${name} Its copies in the other tiles are lit too.`;
   return `${name} The ringed copy is ${signed(drift(move(k, [0, 0], copy)))}. This tiling calls them the same note.`;
 }
@@ -49,9 +49,9 @@ export const fokker: Piece = {
   id: "fokker",
   title: "Why 12, 19, 22 or 31 notes",
   see: "Every circle is a pure note: go right for a pure fifth (3 vibrations against 2), slant up to the right for a pure major third (5 against 4). \"Pure\" means a simple ratio like these, which sounds smooth. Every tile holds one full set of notes, and circles with the same label count as the same note.",
-  why: "Tuned purely, you never quite return to the note you left, so the notes never run out. Decide that two tiny differences do not count, and the plane folds into a fixed number of notes: how many depends only on which two you pick. A guitar with 12 frets to the octave ignores exactly the two on the 12 tile.",
-  tryThis: "Tap a lit note in another tile and listen: first the home note, then its copy, then both together. On 12 one edge is 21.5 cents, about a fifth of a fret. Then switch to 31, where the smaller edge is only 10.1 cents.",
-  limits: "Notes inside a tile are not evenly spaced, and some sit more than 40 cents from a fret; a guitar goes further and evens out all 12 steps. Fokker gives several possible tiles for the same number, and an even count such as 12 or 22 has no note in its exact middle, so where to cut its edges is a free choice.",
+  why: "Tuned purely, you never quite return to the note you left, so the notes never run out. Decide that two tiny differences do not count, and the plane folds into a fixed number of notes: how many depends only on which two you pick. A piano, with 12 notes to the octave, ignores exactly the two on the 12 tile.",
+  tryThis: "Tap a lit note in another tile and listen: first the home note, then its copy, then both together. On 12 one edge is 21.5 cents, about a fifth of a semitone. Then switch to 31, where the smaller edge is only 10.1 cents.",
+  limits: "Notes inside a tile are not evenly spaced, and some sit more than 40 cents from the usual note; a piano goes further and evens out all 12 steps. Fokker gives several possible tiles for the same number, and an even count such as 12 or 22 has no note in its exact middle, so where to cut its edges is a free choice.",
   who: "Adriaan Fokker, a Dutch physicist, 1969. These four pairs of edges are from his list:",
   links: [["Unison Vectors and Periodicity Blocks", "https://www.huygens-fokker.org/docs/fokkerpb.html"]],
   mount(box) {
