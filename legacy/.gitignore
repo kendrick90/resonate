@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env
+*.egg-info/
+dist/
+build/
+
+# Audio files (large)
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+uploads/
+processed/
+
+# Node
+node_modules/
+.pnpm-store/
+
+# Build outputs
+frontend/dist/
+*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Models (large)
+*.pt
+*.pth
+*.h5
+*.onnx

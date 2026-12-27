@@ -1,0 +1,50 @@
+# =============================================================================
+# Resonate Backend - Core Dependencies
+# =============================================================================
+# These are the lightweight dependencies for basic functionality.
+# The app will work with placeholder/fallback processing.
+#
+# For full ML capabilities (Demucs, CREPE, Whisper, madmom), also install:
+#   pip install -r requirements-ml.txt
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# FastAPI and Server
+# -----------------------------------------------------------------------------
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.6
+pydantic-settings>=2.1.0
+
+# -----------------------------------------------------------------------------
+# Audio Processing (Lightweight)
+# -----------------------------------------------------------------------------
+# librosa: Audio analysis, pitch detection (pyin), chord estimation
+# Works without TensorFlow/PyTorch for basic processing
+librosa>=0.10.1
+soundfile>=0.12.1
+numpy>=1.24.0
+scipy>=1.11.0
+
+# tinytag: Fast audio metadata (duration, etc.) without heavy dependencies
+tinytag>=1.9.0
+
+# -----------------------------------------------------------------------------
+# Speech Recognition (Lightweight Alternative)
+# -----------------------------------------------------------------------------
+# For basic lyrics transcription using Google Web Speech API
+# Much lighter than Whisper, but requires internet and less accurate
+SpeechRecognition>=3.10.0
+pydub>=0.25.1  # For audio format conversion
+
+# -----------------------------------------------------------------------------
+# Async File Handling
+# -----------------------------------------------------------------------------
+aiofiles>=23.2.1
+
+# -----------------------------------------------------------------------------
+# Testing
+# -----------------------------------------------------------------------------
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+httpx>=0.26.0

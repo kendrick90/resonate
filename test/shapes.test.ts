@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { UNKNOWN, chordName, chordRoot, chordTones, findKey, nameChord, simplify, trackBeats, transpose } from "../src/analysis.ts";
+import { SAMPLE_RATE, estimateTuning } from "../src/dsp.ts";
+import { shapeFor } from "../src/shapes.ts";
+
+const TUNING = [40, 45, 50, 55, 59, 64];
+
+test("every guitar shape plays exactly its chord, root in the bass", () => {
+  for (let c = 0; c < UNKNOWN; c++) {
+    const notes = shapeFor(c)!.flatMap((f, s) => (f < 0 ? [] : [(TUNING[s] + f) % 12]));
+    assert.equal(notes[0], chordRoot(c), `${chordName(c)} bass`);
+    const tones = chordTones(c);
+    // Leaving out the 5th of a four-note chord is normal on guitar (open C7 does).
+    const fifth = tones.length === 4 ? tones[2] : -1;
+    for (const n of notes) assert.ok(tones.includes(n), `${chordName(c)} has a wrong note`);
+    for (const n of tones) assert.ok(n === fifth || notes.includes(n), `${chordName(c)} is missing a note`);
+    const fretted = shapeFor(c)!.filter((f) => f > 0);
+    assert.ok(Math.max(...fretted) - Math.min(...fretted) <= 3, `${chordName(c)} stretch`);
+  }
+});
+
+test("transposing round-trips and simplifying keeps the root", () => {
+  for (let c = 0; c < UNKNOWN; c++) {
+    assert.equal(transpose(transpose(c, 5), -5), c);
+    assert.equal(chordRoot(simplify(c)), chordRoot(c));
+  }
+});
+
+test("beat tracking finds the meter, fills gaps and numbers a pickup", () => {
+  for (const meter of [3, 4]) {
+    const beat = new Float32Array(1500).fill(-5);
+    const down = new Float32Array(1500).fill(-5);
+    for (let i = 0; i < 48; i++) {
+      if (i !== 20) beat[25 + i * 25] = 5; // 120 BPM with one missed beat
+      if (i % meter === 1) down[25 + i * 25] = 5;
+    }
+    const r = trackBeats({ beat, down }, 30);
+    assert.equal(r.beatsPerBar, meter);
+    assert.ok(Math.abs(r.bpm - 120) < 0.5);
+    for (let i = 1; i < r.beats.length; i++) assert.ok(Math.abs(r.beats[i].time - r.beats[i - 1].time - 0.5) < 0.05);
+    assert.equal(r.beats.find((b) => Math.abs(b.time - 1) < 0.03)!.pos, 1);
+    assert.equal(r.beats.find((b) => Math.abs(b.time - 0.5) < 0.03)!.pos, meter);
+  }
+});
+
+test("one stray downbeat does not break a bar", () => {
+  const beat = new Float32Array(1500).fill(-5);
+  const down = new Float32Array(1500).fill(-5);
+  for (let i = 0; i < 48; i++) { beat[25 + i * 25] = 5; if (i % 4 === 0) down[25 + i * 25] = 5; }
+  down[25 + 22 * 25] = 2;
+  const { beats } = trackBeats({ beat, down }, 30);
+  for (let i = 1; i < beats.length; i++) assert.equal(beats[i].pos, (beats[i - 1].pos % 4) + 1);
+});
+
+test("tuning is measured, and the key fits the chords rather than the longest one", () => {
+  for (const cents of [-0.3, 0, 0.2]) {
+    const audio = Float32Array.from({ length: SAMPLE_RATE * 4 }, (_, i) =>
+      [57, 61, 64].reduce((a, m) => a + Math.sin((2 * Math.PI * 440 * 2 ** ((m + cents - 69) / 12) * i) / SAMPLE_RATE), 0) / 4);
+    assert.ok(Math.abs(estimateTuning(audio) - cents) <= 0.051);
+  }
+  const id = (name: string) => Array.from({ length: UNKNOWN }, (_, c) => c).find((c) => chordName(c) === name)!;
+  const rep = (name: string, n: number) => new Array<number>(n).fill(id(name));
+  const key = findKey([...rep("A", 120), ...rep("Bm", 75), ...rep("Gmaj7", 34), ...rep("D", 9), ...rep("F#m", 14)]);
+  assert.ok((key.root === 2 && !key.minor) || (key.root === 11 && key.minor));
+  const close = findKey([...rep("A", 113), ...rep("Bm7", 107), ...rep("Gmaj7", 20), ...rep("D", 9), ...rep("B", 15)]);
+  assert.ok((close.root === 2 && !close.minor) || (close.root === 11 && close.minor));
+  for (const [chords, root, minor] of [["G D Em C G D C C", 7, false], ["Am F C G Am F E7 Am", 9, true], ["E A B7 E A A D D", 9, false], ["C F G C", 0, false], ["Em C G D Em", 4, true]] as const) {
+    const k = findKey(chords.split(" ").map(id));
+    assert.deepEqual([k.root, k.minor], [root, minor], chords);
+  }
+  const am = findKey(["Cmaj7", "Am7", "Dm7", "G7", "Fmaj7", "Dm", "E7", "Am"].map(id));
+  assert.deepEqual([am.root, am.minor], [9, true]);
+});
+
+test("live naming gets xx0210 as Am/D without upsetting ordinary chords", () => {
+  // Model output and spectrum saved from synthesised strums.
+  const strums = JSON.parse(readFileSync(new URL("./strums.json", import.meta.url), "utf8")) as Record<string, { p: number[]; spectrum: number[] }>;
+  for (const [name, s] of Object.entries(strums)) {
+    const { ranked } = nameChord({ p: Float64Array.from(s.p), spectrum: Float64Array.from(s.spectrum) });
+    assert.equal(ranked[0].name, name);
+  }
+});

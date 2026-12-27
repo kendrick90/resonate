@@ -1,0 +1,8 @@
+// Saves the fine spectrogram at chord-frame rate as bytes. node feat.ts <root> <threads> folder...
+import {Worker,isMainThread,parentPort,workerData} from "node:worker_threads"; import {readdirSync,writeFileSync,existsSync} from "node:fs"; import {execFileSync} from "node:child_process"; import {pathToFileURL,fileURLToPath} from "node:url";
+if(isMainThread){const [,,root,nt,...dirs]=process.argv;const f=dirs.flatMap(d=>readdirSync(d).filter(x=>/\.(wav|mp3)$/.test(x)).map(x=>d+"/"+x)).filter(p=>!existsSync(p.replace(/\.\w+$/,".x.u8")));let i=0,n=0;const t=performance.now();
+for(let k=0;k<+nt;k++){const w=new Worker(fileURLToPath(import.meta.url),{workerData:{root}});const g=()=>i<f.length?w.postMessage(f[i++]):w.terminate();w.on("message",m=>{if(m)console.log(m);n++;g()});w.on("error",e=>console.log("worker failed",e));g()}
+process.on("exit",()=>console.log(n,"of",f.length,"in",((performance.now()-t)/1000).toFixed(0)+"s"))}
+else{const D=await import(pathToFileURL(workerData.root+"/src/dsp.ts").href);parentPort!.on("message",(p:string)=>{try{const b=execFileSync("ffmpeg",["-v","quiet","-i",p,"-ac","1","-ar","22050","-f","f32le","-"],{maxBuffer:2e9});const a=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),tun=D.estimateTuning(a),q=D.fineCqt(a,tun),n=Math.floor(a.length/2048)+1,o=new Uint8Array(n*252);
+for(let t=0;t<n;t++)for(let k=0;k<252;k++){let s=0,c=0;for(let j=-2;j<=2;j++){const u=t*4+j;if(u>=0&&u<q.frames){s+=q.data[u*252+k];c++}}o[t*252+k]=Math.max(0,Math.min(255,(20*Math.log10((c?s/c:0)+1e-5)+100)/120*255))}
+writeFileSync(p.replace(/\.\w+$/,".x.u8"),o);parentPort!.postMessage("")}catch(e){parentPort!.postMessage(p+" "+String(e).slice(0,120))}})}

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chord space · Resonate</title>
+<meta name="description" content="Watch what the chord model hears, as a 3D map of harmony. Your audio never leaves your computer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23173b36'/><path d='M9 7v18M16 7v18M23 7v18M7 12h18' stroke='%23d9efe6' stroke-width='2'/><circle cx='16' cy='18' r='4' fill='%23f2b134'/></svg>">
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/space/space.css">
+</head>
+<body>
+<header>
+  <h1>Resonate <span>Chord space</span></h1>
+  <nav><a class="button" href="./shapes.html" title="This donut is one map of many: see the others, including the M&ouml;bius strip">More shapes</a> <a class="button" href="./" title="The main page: chord charts and guitar shapes for a whole song">&larr; Back to the chord finder</a></nav>
+</header>
+<main>
+  <section id="readout" aria-label="What the model hears">
+    <p id="status" role="status">Every tile is a chord and every ball is a note. Play something, or try a pattern below. Drag the picture to look round it.</p>
+    <progress id="bar" max="1" value="0" aria-label="Progress" hidden></progress>
+    <p id="error" role="alert" hidden></p>
+    <div id="now" hidden>
+      <p id="chord">–</p>
+      <p id="made"></p>
+      <p id="placed"></p>
+      <p id="moved"></p>
+      <p id="sure"></p>
+      <ol id="others" aria-label="Other chords it is considering"></ol>
+    </div>
+    <section id="lesson" aria-labelledby="lesson-title" hidden>
+      <h2 id="lesson-title"></h2>
+      <p id="lesson-about"></p>
+      <p id="lesson-count"></p>
+      <p id="lesson-name"></p>
+      <p id="lesson-say" aria-live="polite"></p>
+      <div id="lesson-steps">
+        <button id="back" title="One step back">&larr; Back</button>
+        <button id="run" class="primary">Pause</button>
+        <button id="next" title="One step on">Next &rarr;</button>
+      </div>
+      <div id="lesson-more">
+        <button id="again">Start again</button>
+        <button id="sound" class="tick" aria-pressed="true">Sound</button>
+        <button id="done">Close</button>
+      </div>
+    </section>
+    <p class="sources">
+      <button id="demo" class="primary">Play the demo</button>
+      <label class="button">Choose a song<input id="file" type="file" accept="audio/*,video/mp4"></label>
+      <button id="live" aria-pressed="false">Listen to my guitar</button>
+    </p>
+    <section id="patterns" aria-labelledby="patterns-title">
+      <h2 id="patterns-title">See and hear how it works</h2>
+      <div id="pattern-list"></div>
+    </section>
+    <details id="help">
+      <summary>How to read this</summary>
+      <ul class="when-moving">
+        <li><b>A name is a chord, and distance is movement.</b> A straight line from one chord to another is as long as its notes have to travel. Chords joined by a grey line differ by one note moving one semitone (one fret).</li>
+        <li><b>It measures notes, not fingers.</b> Two chords can be one semitone apart and still need quite different shapes on a guitar.</li>
+        <li><b>The middle is the most even.</b> Augmented chords split the octave into three equal parts and sit on the centre line. Major and minor are right beside it, then diminished and suspended chords.</li>
+        <li><b>Round the ring</b> all three notes rise together. Once round, you are back at the chord you left with its notes in new places, so the column joins after a third of a turn.</li>
+        <li><b>The glass only guides the eye.</b> It shows the column's three sides and its twist. The real walls are four times as far out: this is the middle, enlarged. Chords with crowded or doubled notes lie out there, not drawn.</li>
+        <li><b>Amber is the main chord.</b> The ball shows the notes sliding to it, and the dotted lines are the last five moves.</li>
+        <li><b>Chords of four notes</b> need four dimensions. They are drawn at the three notes that give them their name, and blue marks other chords inside them: G7 is drawn at G major, with B diminished in blue.</li>
+        <li><b>Greyer names with a dark rim</b> are other guesses, stronger the surer the model is.</li>
+        <li><b>Whose idea?</b> Dmitri Tymoczko's, in 2006. <a href="./shapes.html#three-note-space">The whole space is on Shapes of music.</a></li>
+      </ul>
+      <ul class="when-sharing">
+        <li><b>A ball is a note. A tile is a chord.</b> A bare letter such as D is always the note; chords say D major or D minor. A tile's corners are its three notes, so tiles that touch share notes and sound related.</li>
+        <li><b>Don't count tiles as distance.</b> F minor is three tiles from C major and F major only two, yet F minor's notes are closer. For that, switch to Note movement.</li>
+        <li><b>Around the ring</b> notes move in fifths (seven frets): C, G, D, A. You meet all 12, going round three times, before you are home.</li>
+        <li><b>Around the tube</b> they move in major thirds (four frets): C, E, G#. Three steps and you are back. The third direction is minor thirds (three frets).</li>
+        <li><b>Height is how sure the model is</b> that a tile's three notes are sounding. One tall tile: certain. Several low ones: torn.</li>
+        <li><b>Amber is the main chord:</b> the tile that wears the name, its three notes and the lines between them.</li>
+        <li><b>Blue is what any extra notes add.</b> Cmaj7 is C, E, G and B. The ringed blue ball is the B, and E, G, B is E minor, so that tile rises too, blue and striped: a second chord inside the first. G7 has none: its F is just an extra note.</li>
+        <li><b>Pale raised tiles</b> are other guesses: chords the model hasn't ruled out.</li>
+        <li><b>A hollow tile</b> stands in for a chord with no tile of its own. Dsus4 sits on D major, but its F# isn't playing, so here the height is only how sure the model is of that family of chords.</li>
+        <li><b>The dotted trail</b> joins the last five chord changes, smallest dots first.</li>
+      </ul>
+    </details>
+  </section>
+  <section id="stage" tabindex="0" role="application" aria-label="3D chord map. Arrow keys turn it, plus and minus zoom, 0 resets the view.">
+    <canvas id="solid"></canvas>
+    <canvas id="labels" aria-hidden="true"></canvas>
+    <canvas id="column" aria-hidden="true"></canvas>
+    <div id="which" role="group" aria-label="What closeness means">
+      <button id="by-sharing" aria-pressed="true" title="The donut: chords that touch have two notes in common">Shared notes</button>
+      <button id="by-moving" aria-pressed="false" title="The space of three-note chords: the shorter the line, the less the notes move">Note movement</button>
+    </div>
+    <ul id="key" aria-label="What the colours mean" hidden>
+      <li><i class="main"></i>Main chord</li>
+      <li><i class="second"></i>Second chord inside it</li>
+      <li><i class="guess"></i>Other guesses</li>
+      <li><i class="dots"></i>Last five chord changes</li>
+    </ul>
+    <div id="view" role="group" aria-label="View">
+      <button id="follow" class="tick" aria-pressed="true" title="Turns the picture only when the chord playing now would be out of sight">Keep chord in view</button>
+      <button id="glass" class="tick" aria-pressed="true" title="See the far side through the near side, or make it solid">See-through</button>
+      <span id="zoom" role="group" aria-label="Zoom"><button id="further" aria-label="Zoom out" title="Zoom out">&minus;</button><span aria-hidden="true">Zoom</span><button id="closer" aria-label="Zoom in" title="Zoom in">+</button></span>
+    </div>
+  </section>
+</main>
+<footer id="transport" hidden>
+  <button id="play" class="primary">Play</button>
+  <span id="clock"></span>
+  <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position">
+</footer>
+<script type="module" src="/src/space/page.ts"></script>
+</body>
+</html>

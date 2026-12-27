@@ -1,0 +1,10 @@
+node_modules
+dist
+# Your own guitar takes
+recordings/
+# Clips from data sets, for listening tests only: not ours to share
+samples/
+# Settings for this computer only
+.claude/settings.local.json
+.env
+__pycache__/

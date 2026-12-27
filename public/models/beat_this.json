@@ -1,0 +1,13 @@
+{
+ "name": "beat_this",
+ "checkpoint": "beat_this_final0.ckpt",
+ "sample_rate": 22050,
+ "n_fft": 1024,
+ "hop": 441,
+ "f_min": 30.0,
+ "f_max": 11000.0,
+ "n_mels": 128,
+ "chunk": 1500,
+ "border": 6,
+ "fps": 50
+}

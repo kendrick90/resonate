@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shapes of music · Resonate</title>
+<meta name="description" content="Twenty known shapes of notes, chords and keys, from the circle of fifths to the Möbius strip, to turn, hear and compare.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23173b36'/><path d='M9 7v18M16 7v18M23 7v18M7 12h18' stroke='%23d9efe6' stroke-width='2'/><circle cx='16' cy='18' r='4' fill='%23f2b134'/></svg>">
+<link rel="stylesheet" href="/src/style.css">
+<link rel="stylesheet" href="/src/family/family.css">
+</head>
+<body>
+<header>
+  <h1>Resonate <span>Shapes of music</span></h1>
+  <nav aria-label="Pages"><a class="button" href="./">Chord finder</a><a class="button" href="space.html">Chord space</a></nav>
+</header>
+<main>
+  <section id="lead">
+    <h2>Music has no single shape. The shape depends on what you connect.</h2>
+    <p>Join notes one fret apart and you get a circle. Join them by what sounds good together and you get a doughnut. Ask how far fingers must travel and two-note chords form a Möbius strip. Here are the well-established ones, each worked out from its own rule. Play the same few chords through all of them and compare.</p>
+    <p class="key">Drag a figure to turn it and tap any dot to hear it. On the drawings <b>Dmaj</b> is D major, <b>Dm</b> is D minor and <b>Daug</b> is D augmented (three evenly spaced notes). A single letter is always one note. Colours follow the circle of fifths, so neighbours in colour are neighbours in harmony.</p>
+    <nav id="contents" aria-label="Figures"></nav>
+  </section>
+  <div id="gallery"></div>
+  <section id="compare" aria-labelledby="compare-title">
+    <h2 id="compare-title">The same changes, measured every way</h2>
+    <p>How far apart are two chords? Each shape has its own answer. The shortest move in each row is marked.</p>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="compare-title"><table></table></div>
+  </section>
+</main>
+<p id="spoken" role="status"></p>
+<footer id="transport">
+  <button id="play" class="primary">Play the chords</button>
+  <select id="progression" aria-label="Which chords"></select>
+  <div id="chords" role="group" aria-label="Chords"></div>
+  <span id="hearing"></span>
+  <button id="sound" aria-pressed="true">Sound</button>
+</footer>
+<noscript><p>This page draws its figures with JavaScript.</p></noscript>
+<script type="module" src="/src/family/page.ts"></script>
+</body>
+</html>

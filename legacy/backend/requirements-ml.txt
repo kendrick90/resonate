@@ -1,0 +1,49 @@
+# =============================================================================
+# Resonate ML Dependencies
+# =============================================================================
+# These are the heavy ML dependencies for full audio processing capabilities.
+# Install these separately when you need the complete ML pipeline.
+#
+# Installation:
+#   pip install -r requirements-ml.txt
+#
+# Note: This requires significant disk space (~5-10GB) and may need a GPU
+# for reasonable performance with some features.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Source Separation (Demucs)
+# -----------------------------------------------------------------------------
+# Splits audio into vocals, drums, bass, and other stems
+# Requires PyTorch and significant GPU memory for best performance
+demucs>=4.0.1
+torch>=2.0.0
+torchaudio>=2.0.0
+
+# -----------------------------------------------------------------------------
+# Pitch Detection (CREPE)
+# -----------------------------------------------------------------------------
+# High-accuracy neural network pitch detection
+# Requires TensorFlow (large dependency)
+crepe>=0.0.16
+tensorflow>=2.15.0
+
+# -----------------------------------------------------------------------------
+# Speech Recognition / Lyrics (Whisper)
+# -----------------------------------------------------------------------------
+# OpenAI's Whisper for accurate speech-to-text with word timestamps
+# Requires torch (shared with demucs)
+openai-whisper>=20231117
+whisper-timestamped>=1.14.0
+
+# -----------------------------------------------------------------------------
+# Chord Recognition (madmom)
+# -----------------------------------------------------------------------------
+# CNN-based chord recognition with beat tracking
+# Uses pre-trained neural networks
+madmom>=0.16.1
+
+# -----------------------------------------------------------------------------
+# Note: Base dependencies (librosa, numpy, etc.) are in requirements.txt
+# Make sure to install requirements.txt first!
+# -----------------------------------------------------------------------------
