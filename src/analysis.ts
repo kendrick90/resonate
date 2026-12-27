@@ -317,8 +317,28 @@ export function chordsPerBeat(logp: Float32Array, beats: Beat[], duration: numbe
   return path;
 }
 
-/** Most likely key: Krumhansl profiles, plus how much of the harmony fits the scale. */
+/**
+ * What the key is judged on, besides the Krumhansl profiles: how much of the harmony fits the scale, and a nudge towards
+ * the chords the song opens and closes on. Set on 2,600 Free Music Archive songs, checked on 2,600 others and on guitar, jazz and Schubert.
+ */
+const KEY = { scale: 12, firstRoot: 0.3, firstKind: 0.3, lastRoot: 0.3, lastKind: 0.2 };
+/** Beats a chord must last to count as the first or last one, so a stray guess at the edge of a song does not. */
+const SETTLED = 3;
+
+/** The first chord that lasts, or simply the first if none does. */
+function settled(path: number[]) {
+  const runs: { chord: number; beats: number }[] = [];
+  for (const chord of path) {
+    if (chord >= UNKNOWN) continue;
+    if (runs.at(-1)?.chord === chord) runs.at(-1)!.beats++;
+    else runs.push({ chord, beats: 1 });
+  }
+  return (runs.find((r) => r.beats >= SETTLED) ?? runs[0])?.chord;
+}
+
+/** Most likely key: Krumhansl profiles, plus how much of the harmony fits the scale, plus a nudge towards the chords the song opens and closes on. */
 export function findKey(path: number[]) {
+  const first = settled(path), last = settled([...path].reverse());
   const h = new Array(12).fill(0);
   for (const c of path) chordTones(c).forEach((t, i) => { h[t] += i === 0 ? 1.5 : 1; });
   const major = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
@@ -338,7 +358,10 @@ export function findKey(path: number[]) {
     // Minor keys also allow the raised 7th that their V chord uses.
     const scale = m ? [0, 2, 3, 5, 7, 8, 10, 11] : [0, 2, 4, 5, 7, 9, 11];
     const fits = scale.reduce((a, t) => a + h[(t + r) % 12] * (m && t === 11 ? 0.5 : 1), 0) / (total || 1);
-    const score = corr(m ? minor : major, r) + 8 * fits;
+    const same = (c: number) => chordTones(c).includes((r + 3) % 12) === m;
+    let score = corr(m ? minor : major, r) + KEY.scale * fits;
+    if (first !== undefined && chordRoot(first) === r) score += KEY.firstRoot + (same(first) ? KEY.firstKind : 0);
+    if (last !== undefined && chordRoot(last) === r) score += KEY.lastRoot + (same(last) ? KEY.lastKind : 0);
     if (score > best.score) best = { root: r, minor: m, score };
   }
   const relMajor = best.minor ? (best.root + 3) % 12 : best.root;
@@ -418,7 +441,7 @@ export function notesHeard(spectrum: Float64Array) {
 }
 
 /** Chords the network has no class for, named from the separated notes instead. */
-const EXTRA: [suffix: string, tones: number[]][] = [
+export const EXTRA: [suffix: string, tones: number[]][] = [
   ["5", [0, 7]], ["add9", [0, 2, 4, 7]], ["m(add9)", [0, 2, 3, 7]], ["9", [0, 2, 4, 7, 10]],
   ["m9", [0, 2, 3, 7, 10]], ["maj9", [0, 2, 4, 7, 11]], ["7sus4", [0, 5, 7, 10]],
 ];
