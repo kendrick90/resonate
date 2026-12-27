@@ -58,6 +58,7 @@ td:last-child { color: var(--soft); }
 #spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #chords { display: flex; flex-wrap: wrap; gap: .35rem; }
 #chords button { padding-inline: .7rem; }
+#played { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 #chords button[aria-pressed="true"] { background: var(--play); border-color: var(--play); color: #221700; font-weight: 650; }
 @media (max-width: 860px) {
   article { grid-template-columns: minmax(0, 1fr); padding: 1.5rem 0; }
@@ -68,11 +69,14 @@ td:last-child { color: var(--soft); }
   header { flex-wrap: wrap; padding: .8rem 1rem; }
   main { padding: .25rem 1rem; }
   #contents { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
-  body { padding-bottom: 7rem; }
+  body { padding-bottom: 10.5rem; }
   #transport { padding: .55rem .8rem; gap: .4rem; }
   #transport > *, #transport button { font-size: .9rem; }
   #transport > button { padding-inline: .7rem; }
   #progression { flex: 1 1 5rem; width: 5rem; min-width: 0; padding-inline: .6rem .2rem; }
+  #midi { order: 3; }
+  #played { order: 4; flex-basis: 8rem; }
+  #transport > #played { font-size: .85rem; }
   #chords { order: 5; width: 100%; }
   #chords button { flex: 1 1 0; padding-inline: .2rem; }
 }

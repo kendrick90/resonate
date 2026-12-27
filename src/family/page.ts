@@ -1,6 +1,8 @@
 // Builds the gallery and runs the shared chord player.
 
-import { longName, mod } from "./geometry.ts";
+import { KeySound } from "../keys-sound.ts";
+import { mayReadMidi, midiStatus, midiTrouble, nameNotes, openKeyboards } from "../midi.ts";
+import { longName, mod, rootName } from "./geometry.ts";
 import { FAMILIES, FIGURES, type Figure, type Step } from "./figures.ts";
 import { level, play, setSound, voicing } from "./sound.ts";
 import { Stage, readColours } from "./stage.ts";
@@ -175,7 +177,7 @@ const watcher = new IntersectionObserver((seen) => {
   for (const s of seen) {
     const x = exhibits.find((e) => e.root === s.target.closest("article"))!;
     x.setVisible(s.isIntersecting);
-    if (s.isIntersecting && at >= 0) x.chord(song.chords[at], false);
+    if (s.isIntersecting && shown) x.chord(shown, false);
   }
 }, { rootMargin: "120px" });
 exhibits.forEach((x) => watcher.observe(x.root.querySelector(".stage")!));
@@ -186,19 +188,29 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) exhi
 let song = PROGRESSIONS[0];
 let at = -1;
 let timer = 0;
+/** The chord every figure is showing: the song's, or the one played on a MIDI keyboard. */
+let shown: Step | undefined;
+/** The last thing to move the pictures was a MIDI keyboard. */
+let keysLead = false;
 
 /** The song sounds the same whichever figures are on screen, so that only the pictures differ. */
 function sound(i: number) {
   at = i;
+  keysLead = false;
   const c = song.chords[i], root = c.k * 7;
   quieten();
-  for (const x of exhibits) if (x.visible) x.chord(c);
-  follow(mod(root, 12), c.minor);
+  show(c);
   play(voicing([root, root + 7, root + (c.minor ? 3 : 4)]), PACE / 1000);
   chips();
 }
+/** Every figure and flat map on screen moves to this chord, without a sound. */
+function show(c: Step) {
+  shown = c;
+  for (const x of exhibits) if (x.visible) x.chord(c);
+  follow(mod(c.k * 7, 12), c.minor);
+}
 function chips() { [...$("chords").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === at))); }
-function stop() { follow(); clearInterval(timer); timer = 0; at = -1; $("play").textContent = "Play the chords"; chips(); }
+function stop() { follow(); clearInterval(timer); timer = 0; at = -1; shown = undefined; keysLead = false; $("play").textContent = "Play the chords"; chips(); }
 function choose(i: number) {
   stop();
   song = PROGRESSIONS[i];
@@ -212,9 +224,68 @@ $("play").onclick = () => {
   timer = window.setInterval(() => sound((at + 1) % song.chords.length), PACE);
   $("play").textContent = "Stop";
 };
-$("sound").onclick = () => { const on = $("sound").getAttribute("aria-pressed") !== "true"; $("sound").setAttribute("aria-pressed", String(on)); $("sound").textContent = on ? "Sound" : "Sound off"; setSound(on); };
+$("sound").onclick = () => { const on = $("sound").getAttribute("aria-pressed") !== "true"; $("sound").setAttribute("aria-pressed", String(on)); $("sound").textContent = on ? "Sound" : "Sound off"; setSound(on); voices.on = on; };
 $("progression").append(...PROGRESSIONS.map((p, i) => el("option", { value: String(i), textContent: p.name })));
 $("progression").onchange = (e) => choose(+(e.target as HTMLSelectElement).value);
+
+// ---- A MIDI keyboard ------------------------------------------------------------------------------
+
+const voices = new KeySound();
+let unplug: (() => void) | undefined;
+let connecting = false;
+
+/** The keyboard takes over from the song, or from whatever was moved by hand. */
+function takeOver() {
+  if (keysLead) return;
+  stop();
+  quieten();
+  if (level()) play([]); // Fades out the page's own last chord.
+  keysLead = true;
+}
+function played(pitches: number[]) {
+  if (!keysLead || !pitches.length) return;
+  const { root, minor, tones } = nameNotes(pitches);
+  // Written the way the figures write it, so that Ab here is not G# there.
+  const { name } = nameNotes(pitches, root >= 0 && rootName(root, minor).endsWith("b"));
+  const whole = root >= 0 && [0, minor ? 3 : 4, 7].every((t) => tones.includes((root + t) % 12));
+  if (!whole) {
+    $("played").textContent = tones.length > 2 ? `${name}. These shapes need a full major or minor chord.` : name;
+    return;
+  }
+  // Fifths up from C, taking the shorter way round.
+  const fifths = mod(root * 7, 12), c = step(fifths > 6 ? fifths - 12 : fifths, minor);
+  show(c);
+  $("played").textContent = tones.length === 3 && !name.includes("/") ? name : `${name}, shown as ${stepName(c)}`;
+}
+async function connect() {
+  if (connecting) return;
+  connecting = true;
+  try {
+    unplug = await openKeyboards({
+      strike(pitch, force) { takeOver(); voices.strike(pitch, force); },
+      sounding: (pitches) => voices.keep(pitches),
+      settled: played,
+      keyboards(names, busy) { $("played").textContent = midiStatus(names, busy) + (names.length && voices.on && voices.asleep ? " Click the page once to hear it." : ""); },
+    });
+    $("midi").setAttribute("aria-pressed", "true");
+  } catch (err) {
+    $("played").textContent = midiTrouble(err);
+  }
+  connecting = false;
+}
+$("midi").onclick = () => {
+  if (!unplug) { voices.wake(); return void connect(); }
+  unplug();
+  unplug = undefined;
+  $("midi").setAttribute("aria-pressed", "false");
+  $("played").textContent = "";
+};
+// Once the browser has been told it may, there is nothing left to press but the keys.
+void mayReadMidi().then((may) => {
+  if (!may || unplug) return;
+  addEventListener("pointerdown", () => voices.wake(), { once: true });
+  void connect();
+});
 
 // ---- Comparing the distances ----------------------------------------------------------------------
 

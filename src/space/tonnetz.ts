@@ -95,7 +95,9 @@ export interface Lights { kinds: number[]; notes: number[]; links: number[]; /**
 export function lights(main: number, tones: readonly number[]): Lights {
   const core = main < 0 ? [] : tileNotes(main);
   const inside = tilesInside(tones, main);
-  const kind = (pc: number) => (!tones.includes(pc) ? GUESS : core.includes(pc) ? MAIN : SECOND);
+  // Loose notes that belong to no chord are simply what is playing.
+  const loose = main < 0 && !inside.length;
+  const kind = (pc: number) => (!tones.includes(pc) ? GUESS : loose || core.includes(pc) ? MAIN : SECOND);
   return {
     kinds: Array.from({ length: TILES }, (_, t) => (t === main ? MAIN : inside.includes(t) ? SECOND : GUESS)),
     notes: Array.from({ length: 12 }, (_, pc) => kind(pc)),

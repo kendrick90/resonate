@@ -15,7 +15,7 @@
   <nav><a class="button" href="./shapes.html" title="This donut is one map of many: see the others, including the M&ouml;bius strip">More shapes</a> <a class="button" href="./" title="The main page: chord charts and guitar shapes for a whole song">&larr; Back to the chord finder</a></nav>
 </header>
 <main>
-  <section id="readout" aria-label="What the model hears">
+  <section id="readout" aria-label="What is playing">
     <p id="status" role="status">Every tile is a chord and every ball is a note. Play something, or try a pattern below. Drag the picture to look round it.</p>
     <progress id="bar" max="1" value="0" aria-label="Progress" hidden></progress>
     <p id="error" role="alert" hidden></p>
@@ -48,6 +48,8 @@
       <button id="demo" class="primary">Play the demo</button>
       <label class="button">Choose a song<input id="file" type="file" accept="audio/*,video/mp4"></label>
       <button id="live" aria-pressed="false">Listen to my guitar</button>
+      <button id="midi" aria-pressed="false">Play a MIDI keyboard</button>
+      <button id="midi-sound" class="tick" aria-pressed="true" title="Turn this off if your keyboard makes its own sound" hidden>Keyboard sound</button>
     </p>
     <section id="patterns" aria-labelledby="patterns-title">
       <h2 id="patterns-title">See and hear how it works</h2>

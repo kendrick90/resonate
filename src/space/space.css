@@ -45,7 +45,7 @@ main { width: 100%; max-width: none; margin: 0; padding: 0 1.25rem; display: gri
 button:disabled { opacity: .45; cursor: default; }
 .tick::before { content: "✓ "; opacity: .25; }
 .tick[aria-pressed="true"]::before { opacity: 1; }
-#stage .tick[aria-pressed="true"], #sound[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--accent); }
+#stage .tick[aria-pressed="true"], :is(#sound, #midi-sound)[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--accent); }
 #help summary { cursor: pointer; color: var(--soft); }
 #help ul { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--soft); display: grid; gap: .5rem; }
 #help b { color: var(--ink); font-weight: 600; }

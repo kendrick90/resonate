@@ -22,6 +22,7 @@ Then open http://localhost:5180. `npm run build` makes a static site in `dist/` 
 
 - **Song:** chords on a bar-by-bar grid, key, tempo and time signature, guitar shapes, slow-down, bar looping, capo, simplified chords, copyable chart.
 - **Live guitar:** play a chord into the microphone and see its name, its shape and the notes heard.
+- **MIDI keyboard:** plug one in, press "Play a MIDI keyboard" on Chord space or Shapes of music, and play. Chords are named from the exact notes, so nothing is guessed. Works in Chrome, Edge and Firefox; Safari can't read MIDI.
 
 ## How it works
 
@@ -37,6 +38,7 @@ Then open http://localhost:5180. `npm run build` makes a static site in `dist/` 
 | `src/record/`, `record.html` | Guided guitar recording; only runs on the dev server |
 | `src/worker.ts` | Downloads, caches and runs the models (WebGPU, or CPU if there is none) |
 | `src/live.ts` | Microphone |
+| `src/midi.ts`, `src/keys-sound.ts` | MIDI keyboards: which keys sound, the chord they make, and a sound for keyboards without one |
 | `src/shapes.ts` | Guitar chord shapes |
 | `src/main.ts` | The page |
 

@@ -1,6 +1,8 @@
 import { NO_CHORD, UNKNOWN, chordName, chordTones, noteName, type Song } from "../analysis.ts";
 import { SAMPLE_RATE } from "../dsp.ts";
+import { KeySound } from "../keys-sound.ts";
 import { Mic } from "../live.ts";
+import { mayReadMidi, midiStatus, midiTrouble, nameNotes, openKeyboards, spelling } from "../midi.ts";
 import { QUIET, Steady } from "../steady.ts";
 import { Column, quietColumn } from "./column.ts";
 import { probsAt, toHeights, toTiles, type LiveHeard, type SongHeard } from "./evidence.ts";
@@ -8,7 +10,7 @@ import { MOVES, type MovePattern } from "./moves.ts";
 import { PATTERNS, type Pattern } from "./patterns.ts";
 import { Pluck } from "./pluck.ts";
 import { Scene, quiet } from "./scene.ts";
-import { SECOND, fullName, lights, tileName, tileNotes, tileOf, tilesInside } from "./tonnetz.ts";
+import { SECOND, TILES, fullName, lights, tileName, tileNotes, tileOf, tilesInside } from "./tonnetz.ts";
 import { PLACES, describe, movement, placeName, placeOf, placeOfClass, placesInside, toPlaces } from "./triads.ts";
 import type { Answer, Ask } from "./worker.ts";
 
@@ -73,7 +75,7 @@ function explain(name: string, tile: number, tones: readonly number[], flats: bo
   const word = (list: number[]) => list.map((n) => noteName(n, flats)).join(", ");
   const inside = tilesInside(tones, tile), missing = tile < 0 ? [] : tileNotes(tile).filter((n) => !tones.includes(n)), extra = notes.flatMap((k, pc) => (k === SECOND ? [pc] : []));
   const text = tile < 0 ? "" : standIn ? `It has no tile of its own. It is drawn hollow on ${tileName(tile, flats)}, whose ${word(missing)} isn't playing.`
-    : inside.length ? `${inside.map((t) => `${tileName(t, flats)} (${word(tileNotes(t))})`).join(" and ")} is inside it.`
+    : inside.length ? `${inside.map((t) => `${tileName(t, flats)} (${word(tileNotes(t))})`).join(" and ")} ${inside.length > 1 ? "are" : "is"} inside it.`
     : extra.length ? `${tileName(tile, flats)} plus ${word(extra)}, with no second chord inside.` : "";
   $("made").innerHTML = `<span>${chips}</span>${text}`;
 }
@@ -86,11 +88,13 @@ function explainMove(name: string, place: number, tones: readonly number[], trai
   if (key === told) return;
   told = key;
   const own = place < 0 ? [] : PLACES[place].notes;
-  const chips = [...new Set(tones)].map((pc) => `<b class="${own.includes(pc) ? "main" : "second"}">${noteName(pc, flats)}</b>`).join("");
+  const loose = place < 0 && !placesInside(tones).length;
+  const chips = [...new Set(tones)].map((pc) => `<b class="${loose || own.includes(pc) ? "main" : "second"}">${noteName(pc, flats)}</b>`).join("");
   const title = place < 0 ? "" : placeName(place, flats), full = fullName(name);
-  const inside = placesInside(tones, place).map((p) => `${placeName(p, flats)} (${PLACES[p].notes.map((n) => noteName(n, flats)).join(", ")})`).join(" and ");
-  const text = place < 0 ? (tones.length ? "It has no place here: this view needs three different notes." : "")
-    : tones.length > 3 ? `This view holds three notes at a time, so it is drawn at ${title}.${inside ? ` ${inside} is inside it.` : ""}`
+  const within = placesInside(tones, place).map((p) => `${placeName(p, flats)} (${PLACES[p].notes.map((n) => noteName(n, flats)).join(", ")})`);
+  const inside = within.join(", ").replace(/\), (?!.*\), )/, ") and ");
+  const text = place < 0 ? (!tones.length ? "" : tones.length < 3 ? "It has no place here: this view needs three different notes." : "It has no place here: this view shows major, minor, diminished, augmented and suspended chords.")
+    : tones.length > 3 ? `This view holds three notes at a time, so it is drawn at ${title}.${inside ? ` ${inside} ${within.length > 1 ? "are" : "is"} inside it.` : ""}`
     : full.replace("aug", " augmented").replace("dim", " diminished") !== title ? `The same three notes as ${title}, so they share a place.` : "";
   $("placed").innerHTML = `<span>${chips}</span>${text}`;
   if (place < 0 || from < 0) { $("moved").textContent = ""; return; }
@@ -112,6 +116,9 @@ let changes: { time: number; tile: number }[] = [];
 let hops: { time: number; place: number }[] = [];
 let spoken = 0;
 let lastBeat = -1;
+/** A MIDI keyboard has the picture. With a song going it has it only while keys are down, so you can play along. */
+let playing = false;
+let held: number[] = [];
 
 const flatsOf = (song: Song) => song.key.flats;
 
@@ -121,6 +128,7 @@ async function open(file: Blob, name: string) {
   stopLive();
   player.pause();
   heard = null;
+  playing = false;
   clearView();
   $("transport").hidden = true;
   $("error").hidden = true;
@@ -175,7 +183,7 @@ function songReady(result: SongHeard) {
 
 /** Shows the song at the player's position. Everything is worked out from the time, so seeking just works. */
 function showSong() {
-  if (!heard || lesson) return;
+  if (!heard || lesson || playing) return;
   const { song } = heard;
   const t = player.currentTime;
   $("clock").textContent = `${clock(t)} / ${clock(song.duration)}`;
@@ -212,7 +220,7 @@ function showSong() {
   say(name, tile < 0 ? "No chord here" : `<b>${percent(tiles[tile])}</b> sure it is some kind of ${tileName(tile, flatsOf(song))}, <b>${percent(probs[chord])}</b> that it is exactly ${fullName(name)}`, others);
 }
 
-player.onplay = () => { $("play").textContent = "Pause"; };
+player.onplay = () => { $("play").textContent = "Pause"; if (!held.length) backToSong(); };
 player.onpause = () => { $("play").textContent = "Play"; };
 const toggle = () => (player.paused ? void player.play() : player.pause());
 $("play").onclick = toggle;
@@ -237,6 +245,7 @@ addEventListener("drop", (e) => {
 (function loop() {
   requestAnimationFrame(loop);
   showSong();
+  if (playing) moveKeys();
 })();
 
 // ---------------------------------------------------------------------- live
@@ -289,6 +298,7 @@ $("live").onclick = async () => {
   $("transport").hidden = true;
   $("error").hidden = true;
   $("bar").hidden = true;
+  playing = false;
   clearView();
   $("status").textContent = "Getting the microphone ready";
   try {
@@ -359,6 +369,122 @@ function showLive(answer: LiveHeard) {
   say(name, `<b>${percent(p)}</b> sure it is ${fullName(name)}`, steady.ranked.filter((r) => r.name !== name && r.p >= 0.01));
 }
 
+// ------------------------------------------------------------- MIDI keyboard
+// The keyboard says exactly which notes are down, so there are no guesses to show.
+
+const keySound = new KeySound();
+let closeKeys: (() => void) | null = null;
+let connecting = false;
+let keyFlats = false;
+let keyTrail: number[] = [];
+let keyRoute: number[] = [];
+let keyStepped = 0;
+let keyHopped = 0;
+
+function backToSong() {
+  if (!playing) return;
+  playing = false;
+  lastBeat = -1;
+  clearView();
+  showTransport();
+}
+
+/** Someone touched the keyboard: whatever else was on show makes way. */
+function takeOver() {
+  if (playing) return;
+  endLesson();
+  stopLive();
+  playing = true;
+  $("error").hidden = true;
+}
+
+function moveKeys() {
+  if (scene) scene.view.step = Math.min(1, (performance.now() - keyStepped) / 400);
+  column.view.step = hop(performance.now() - keyHopped, keyRoute);
+}
+
+function showKeys(pitches: number[]) {
+  held = pitches;
+  if (!playing) return;
+  if (!pitches.length) {
+    if (heard && !player.paused) return backToSong();
+    if (scene) scene.view = { ...quiet(), flats: keyFlats, trail: keyTrail };
+    column.view = { ...quietColumn(), flats: keyFlats, trail: keyRoute };
+    $("chord").classList.add("idle");
+    $("sure").textContent = "The last thing you played";
+    $("made").textContent = $("placed").textContent = $("moved").textContent = made = told = "";
+    return;
+  }
+  keyFlats = spelling(nameNotes(pitches), keyFlats);
+  const { name: named, root, minor, tones } = nameNotes(pitches, keyFlats);
+  // The notes themselves are listed just below, so a long list of them needn't be the headline too.
+  const name = root < 0 && tones.length > 2 ? `${tones.length} notes` : named;
+  const tile = root < 0 ? -1 : root * 2 + Number(minor), place = root < 0 ? -1 : placeOf(root, tones);
+  if (tile >= 0 && keyTrail.at(-1) !== tile) {
+    keyTrail = [...keyTrail, tile].slice(-9);
+    keyStepped = performance.now();
+  }
+  if (place >= 0 && keyRoute.at(-1) !== place) {
+    keyRoute = [...keyRoute, place].slice(-9);
+    keyHopped = performance.now();
+  }
+  const look = picture(name, tile, tones), inside = tilesInside(tones, tile), seconds = placesInside(tones, place);
+  if (scene) scene.view = {
+    ...scene.view, ...look, flats: keyFlats, trail: keyTrail,
+    tiles: Float32Array.from({ length: TILES }, (_, t) => Number(t === tile || inside.includes(t))),
+    notes: Float32Array.from({ length: 12 }, (_, pc) => Number(tones.includes(pc))),
+  };
+  column.view = {
+    levels: Float32Array.from(PLACES, (_, p) => Number(p === place || seconds.includes(p))), main: place, seconds,
+    name: fullName(name), partial: tones.length > 3, flats: keyFlats, trail: keyRoute, step: 0,
+  };
+  moveKeys();
+  explain(name, tile, tones, keyFlats);
+  explainMove(name, place, tones, keyRoute, keyFlats);
+  $("status").textContent = keySound.on && keySound.asleep ? "Click anywhere on the page to hear the keyboard." : "Playing your keyboard";
+  say(name, "", []);
+}
+
+async function openKeys() {
+  if (connecting || closeKeys) return;
+  connecting = true;
+  try {
+    closeKeys = await openKeyboards({
+      strike: (pitch, force) => { takeOver(); keySound.strike(pitch, force); },
+      sounding: (pitches) => keySound.keep(pitches),
+      settled: showKeys,
+      keyboards: (names, busy) => { if (!playing && !lesson && !mic && !heard) $("status").textContent = midiStatus(names, busy); },
+    });
+    $("midi").textContent = "Disconnect keyboard";
+    $("midi").setAttribute("aria-pressed", "true");
+    $("midi-sound").hidden = false;
+  } catch (err) {
+    fail(midiTrouble(err));
+  }
+  connecting = false;
+}
+function closeKeyboard() {
+  closeKeys?.();
+  closeKeys = null;
+  held = [];
+  if (playing) { playing = false; clearView(); lastBeat = -1; showTransport(); }
+  $("midi").textContent = "Play a MIDI keyboard";
+  $("midi").setAttribute("aria-pressed", "false");
+  $("midi-sound").hidden = true;
+  $("status").textContent = "Keyboard disconnected.";
+}
+$("midi").onclick = () => {
+  if (closeKeys) return closeKeyboard();
+  $("error").hidden = true;
+  keySound.wake();
+  void openKeys();
+};
+$("midi-sound").onclick = () => { keySound.on = !keySound.on; $("midi-sound").setAttribute("aria-pressed", String(keySound.on)); };
+// Browsers keep a page silent until it is clicked, however hard the keys are hit.
+addEventListener("pointerdown", () => { if (closeKeys) keySound.wake(); });
+// Once the browser has said yes, playing is all it takes.
+void mayReadMidi().then((yes) => { if (yes) void openKeys(); });
+
 worker.onmessage = ({ data }: MessageEvent<Answer>) => {
   if (data.type === "progress") {
     if (data.id === undefined ? !heard : data.id === job) {
@@ -394,6 +520,7 @@ $("pattern-list").append(...PATTERNS.map((p) => {
 
 function startLesson(p: Pattern) {
   if (mic) stopLive();
+  playing = false;
   player.pause();
   lesson = { id: p.id, share: p, move: MOVES.find((m) => m.id === p.id)! };
   $("transport").hidden = $("now").hidden = $("key").hidden = $("status").hidden = $("error").hidden = true;
