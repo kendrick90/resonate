@@ -28,7 +28,8 @@ if (import.meta.env.PROD) {
 const post = (m: Answer) => (self as unknown as Worker).postMessage(m);
 
 async function download(name: string, label: string) {
-  const url = new URL(`${import.meta.env.BASE_URL}models/${name}`, self.location.origin).href;
+  // A built worker sits in assets/, one folder below the page, wherever the site is hosted (GitHub Pages puts it under /resonate/).
+  const url = new URL(import.meta.env.PROD ? `../models/${name}` : `/models/${name}`, self.location.href).href;
   const cache = await caches.open("resonate-models-v1");
   const saved = await cache.match(url);
   if (saved) return saved.arrayBuffer();

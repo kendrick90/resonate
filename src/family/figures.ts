@@ -200,8 +200,8 @@ const helix = figure<Tones>({
   point: "one note in one particular octave.",
   step: "a semitone along the coil, or a whole octave straight up.",
   shape: "Pitch only ever goes up, but every octave the same letter comes round again. A line that rises and comes round is a helix, like a spring. Look straight down it and you see the circle of semitones.",
-  who: "Moritz Drobisch, around 1850 (sources give 1846, 1852 or 1855). Roger Shepard evened it out in 1982 and built richer shapes on it. Later tests found that not all listeners hear notes an octave apart as alike.",
-  links: [["Shepard 1982", "https://doi.org/10.1037/0033-295X.89.4.305"], ["History, in Krumhansl and Kessler 1982", "https://doi.org/10.1037/0033-295X.89.4.334"]],
+  who: "Moritz Drobisch, around 1850 (sources give 1846, 1852 or 1855). Roger Shepard evened it out in 1982 and built richer shapes on it. Tests published in 2025 found that musicians do hear notes an octave apart as alike, while people with no musical training mostly hear only higher and lower.",
+  links: [["Shepard 1982", "https://doi.org/10.1037/0033-295X.89.4.305"], ["History, in Krumhansl and Kessler 1982", "https://doi.org/10.1037/0033-295X.89.4.334"], ["Who hears a helix? (Marjieh and others, 2025 preprint)", "https://www.biorxiv.org/content/10.1101/2023.06.13.544763v4"]],
   tryThis: "Go up an octave: the marker rises, but it stays over the same spot.",
   model: () => ({
     pitch: 0.35, tiles: [], dots: STRANDS.map((n) => highDot(n, g.helix(n))),
@@ -218,8 +218,8 @@ const doubleHelix = figure<Tones>({
   point: "one note in one particular octave.",
   step: "a whole tone (two frets) along a strand, or a semitone across to the other strand.",
   shape: "Keep height for pitch, but let direction follow the circle of fifths instead. The 12 notes then split into two strands, each a whole-tone scale, winding round each other. The seven notes of a major key all land on one side, because they sit next to each other on the circle of fifths.",
-  who: "Roger Shepard, 1982. Fifths are close here but semitones are far apart, so he went on to wind it round a torus in four dimensions, which brings the circle of semitones back.",
-  links: [["Shepard 1982", "https://doi.org/10.1037/0033-295X.89.4.305"]],
+  who: "Roger Shepard, 1982. Fifths are close here but semitones are far apart, so he went on to wind it round a torus in four dimensions, which brings the circle of semitones back. In the 2025 tests musicians' ratings also rose at fourths and fifths, as this shape predicts. Untrained listeners' ratings did not.",
+  links: [["Shepard 1982", "https://doi.org/10.1037/0033-295X.89.4.305"], ["Who hears a helix? (Marjieh and others, 2025 preprint)", "https://www.biorxiv.org/content/10.1101/2023.06.13.544763v4"]],
   tryThis: "Choose C major: one flat cut separates the key from the five notes outside it.",
   modes: ["All notes", "C major"],
   model: (mode) => {
@@ -257,8 +257,8 @@ const cone = figure<number>({
   point: "a note, placed higher the more at home it feels.",
   step: "up a level: all 12 notes, then the key's scale, then the chord, then its root and fifth, then the root alone.",
   shape: "Each level is a circle of fewer notes than the one below, so the stack narrows to a tip. The distance between two chords counts steps round the key's own circle of fifths, plus every entry that is new in the levels. One thing no such shape can show: listeners feel a pair of notes fits better when it ends on the more settled one, and a distance is the same both ways.",
-  who: "The five levels drawn here are Fred Lerdahl's, from 1988 and his 2001 book Tonal Pitch Space. They echo an earlier cone: in 1979 Carol Krumhansl's listeners rated how closely pairs of notes belong together inside a key. The key's own note came out at the tip, and the notes outside the key farthest away.",
-  links: [["Lerdahl's book", "https://academic.oup.com/book/32497"], ["The levels, and a slightly changed distance rule (de Haas and others, 2008)", "https://zenodo.org/records/1418069/files/HaasVW08.pdf"], ["Krumhansl describes her cone (1987, free PDF)", "https://www.speech.kth.se/music/publications/kma/papers/kma54-ocr.pdf"]],
+  who: "The five levels drawn here are Fred Lerdahl's, from 1988 and his 2001 book Tonal Pitch Space. They echo an earlier cone: in 1979 Carol Krumhansl asked ten trained musicians how alike pairs of notes sounded inside a key. A computer turned their answers into a cone, with the three notes of the home chord together near the tip, the rest of the scale farther out and the notes outside the key farthest.",
+  links: [["Lerdahl's book", "https://academic.oup.com/book/32497"], ["The levels, and a slightly changed distance rule (de Haas and others, 2008)", "https://zenodo.org/records/1418069/files/HaasVW08.pdf"], ["Krumhansl's cone (1979, saved copy from her lab)", "https://web.archive.org/web/20230621030403/http://music.psych.cornell.edu/articles/tonality/The_psychological_representation_of_musical_pitch_in_a_tonal_context.pdf"]],
   tryThis: "Change the chord: the two wide circles stay put, and only the top of the cone moves.",
   model: () => ({
     pitch: 0.42, yaw: -0.25,
@@ -544,8 +544,8 @@ const chicken = figure<Named>({
   point: "one of the 24 major and minor chords.",
   step: "keep two notes and move the third, by one or two frets, to make another major or minor chord. Every chord has exactly three such neighbours.",
   shape: "This is the Tonnetz turned inside out: put a dot in every triangle and join the triangles that touch. It closes for the same reason. Each six-sided cell is one note, ringed by the six chords that contain it.",
-  who: "Derek Waller drew this graph on a torus in 1978; Jack Douthett and Peter Steinbach gave it its name in 1998. The three moves go back to Hugo Riemann in the 1880s.",
-  links: [["Waller 1978", "https://www.cambridge.org/core/journals/mathematical-gazette/article/some-combinatorial-aspects-of-the-musical-chords/FCC4737D092C7F5ED85B08630C4301A8"], ["Waller and Douthett–Steinbach in context", "https://arxiv.org/abs/0711.1873"], ["The three moves", "https://en.wikipedia.org/wiki/Neo-Riemannian_theory"], ["Is it really a torus? (Tymoczko 2012)", "https://dmitri.mycpanel.princeton.edu/tonnetzes.pdf"]],
+  who: "Derek Waller drew this graph on a torus in 1978; Jack Douthett and Peter Steinbach gave it its name in 1998. The three moves go back to Hugo Riemann in the 1880s. In 1998 Carol Krumhansl checked them against listeners: counting these moves predicts well how far apart chords seem, and it predicts better still if a jump of a fifth also counts as one move.",
+  links: [["Waller 1978", "https://www.cambridge.org/core/journals/mathematical-gazette/article/some-combinatorial-aspects-of-the-musical-chords/FCC4737D092C7F5ED85B08630C4301A8"], ["Waller and Douthett–Steinbach in context", "https://arxiv.org/abs/0711.1873"], ["The three moves", "https://en.wikipedia.org/wiki/Neo-Riemannian_theory"], ["Tested on listeners (Krumhansl 1998, saved copy)", "https://web.archive.org/web/20230621030403/http://music.psych.cornell.edu/articles/tonality/PerceivedTriadDistance.pdf"], ["Is it really a torus? (Tymoczko 2012)", "https://dmitri.mycpanel.princeton.edu/tonnetzes.pdf"]],
   tryThis: "Walk C major, C minor, Eb major, Eb minor and on. Going by same root, then relative, you are home in eight.",
   model: () => {
     const { places, on } = T12.shape;
@@ -834,8 +834,8 @@ const listeners = figure<Named>({
   point: "one of the 24 major and minor keys.",
   step: "there are no fixed steps: closeness is how alike listeners' ratings of the 12 notes were in the two keys. The lines mark fifths, relatives and parallels to show how the map turned out.",
   shape: "A computer placed the keys so that similar ratings lay close together, and a torus came out. The ratings hold two strong patterns at once: one goes round the circle of fifths, the other repeats every major third. Two circles at once make a torus. Follow the fifths and they wind three times round the tube before they close. Some of this was bound to happen, because one major and one minor pattern were shifted to all twelve roots. The listeners decided which two circles matter and where the minor keys sit. The doughnut also bends the distances, so trust the likeness numbers more than the picture.",
-  who: "Carol Krumhansl and Edward Kessler, 1982, from experiments. The dots are computed here from their published average ratings. Critics such as David Butler (1989) and Marc Leman (2000) argue that listeners may partly have been remembering the chords they had just heard.",
-  links: [["Krumhansl and Kessler 1982", "https://doi.org/10.1037/0033-295X.89.4.334"], ["Why two circles (Yust)", "https://people.bu.edu/jyust/tonalDist_rev.pdf"], ["The ratings and memory (Parncutt 2011)", "https://static.uni-graz.at/fileadmin/_Persoenliche_Webseite/parncutt_richard/Pdfs/Pa11_tonic.pdf"]],
+  who: "Carol Krumhansl and Edward Kessler, 1982, from experiments. The dots are computed here from their published average ratings. Critics such as David Butler (1989) and Marc Leman (2000) argue that listeners may partly have been remembering the chords they had just heard. Krumhansl replied in 1990 that different tasks and sounds kept giving the same picture.",
+  links: [["Krumhansl and Kessler 1982", "https://doi.org/10.1037/0033-295X.89.4.334"], ["Why two circles (Yust)", "https://people.bu.edu/jyust/tonalDist_rev.pdf"], ["Krumhansl's reply to Butler (1990, saved copy)", "https://web.archive.org/web/20230621030403/http://music.psych.cornell.edu/articles/tonality/TonalHierarchiesRareIntervals.pdf"], ["The ratings and memory (Parncutt 2011)", "https://static.uni-graz.at/fileadmin/_Persoenliche_Webseite/parncutt_richard/Pdfs/Pa11_tonic.pdf"]],
   tryThis: "Compare it with the chicken-wire torus: made from listening instead of from definitions, it puts the same neighbours side by side.",
   model: () => ({
     pitch: 0.75, yaw: -0.3,

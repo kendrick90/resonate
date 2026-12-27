@@ -4,6 +4,8 @@ dist
 recordings/
 # Clips from data sets, for listening tests only: not ours to share
 samples/
+# Copies of research papers, for our own reading: mostly under copyright
+papers/
 # Settings for this computer only
 .claude/settings.local.json
 .env

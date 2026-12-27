@@ -2,7 +2,9 @@
 
 Drop in a song and see its chords, in time. A free, open-source take on Chordify.
 
-Everything runs in the browser. There is no server, account or upload: your audio stays on your computer.
+**Try it: https://kendrick90.github.io/resonate/**
+
+Everything runs in the browser. There is no server, account or upload: your audio stays on your computer. The first song downloads about 115 MB of models, which your browser then keeps.
 
 ## Run it
 
@@ -11,7 +13,9 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5180. `npm run build` makes a static site in `dist/` that any web host can serve.
+The models are stored with [Git LFS](https://git-lfs.com), so install that before cloning.
+
+Then open http://localhost:5180. `npm run build` makes a static site in `dist/` that any web host can serve. Every push to `main` is tested and published to GitHub Pages by `.github/workflows/pages.yml`.
 `npm test` runs the unit tests.
 
 ## What it does
