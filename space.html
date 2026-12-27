@@ -56,8 +56,7 @@
     <details id="help">
       <summary>How to read this</summary>
       <ul class="when-moving">
-        <li><b>A name is a chord, and distance is movement.</b> A straight line from one chord to another is as long as its notes have to travel. Chords joined by a grey line differ by one note moving one semitone (one fret).</li>
-        <li><b>It measures notes, not fingers.</b> Two chords can be one semitone apart and still need quite different shapes on a guitar.</li>
+        <li><b>A name is a chord.</b> Chords joined by a grey line differ by a single note, one semitone (one fret) up or down.</li>
         <li><b>The middle is the most even.</b> Augmented chords split the octave into three equal parts and sit on the centre line. Major and minor are right beside it, then diminished and suspended chords.</li>
         <li><b>Round the ring</b> all three notes rise together. Once round, you are back at the chord you left with its notes in new places, so the column joins after a third of a turn.</li>
         <li><b>The glass only guides the eye.</b> It shows the column's three sides and its twist. The real walls are four times as far out: this is the middle, enlarged. Chords with crowded or doubled notes lie out there, not drawn.</li>
@@ -68,7 +67,6 @@
       </ul>
       <ul class="when-sharing">
         <li><b>A ball is a note. A tile is a chord.</b> A bare letter such as D is always the note; chords say D major or D minor. A tile's corners are its three notes, so tiles that touch share notes and sound related.</li>
-        <li><b>Don't count tiles as distance.</b> F minor is three tiles from C major and F major only two, yet F minor's notes are closer. For that, switch to Note movement.</li>
         <li><b>Around the ring</b> notes move in fifths (seven frets): C, G, D, A. You meet all 12, going round three times, before you are home.</li>
         <li><b>Around the tube</b> they move in major thirds (four frets): C, E, G#. Three steps and you are back. The third direction is minor thirds (three frets).</li>
         <li><b>Height is how sure the model is</b> that a tile's three notes are sounding. One tall tile: certain. Several low ones: torn.</li>
@@ -86,7 +84,7 @@
     <canvas id="column" aria-hidden="true"></canvas>
     <div id="which" role="group" aria-label="What closeness means">
       <button id="by-sharing" aria-pressed="true" title="The donut: chords that touch have two notes in common">Shared notes</button>
-      <button id="by-moving" aria-pressed="false" title="The space of three-note chords: the shorter the line, the less the notes move">Note movement</button>
+      <button id="by-moving" aria-pressed="false" title="The space of three-note chords: watch each note go to its next place">Note movement</button>
     </div>
     <ul id="key" aria-label="What the colours mean" hidden>
       <li><i class="main"></i>Main chord</li>

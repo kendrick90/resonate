@@ -32,7 +32,7 @@ const maj = (root: number) => placeOf(mod(root, 12), [0, 4, 7].map((x) => mod(ro
 const min = (root: number) => placeOf(mod(root, 12), [0, 3, 7].map((x) => mod(root + x, 12)));
 const ofTile = (tile: number) => placeOf(tile >> 1, tileNotes(tile));
 const semis = (n: number) => `${n} semitone${n === 1 ? "" : "s"}`;
-const move = (from: number, to: number, flats = false) => { const { total, words } = describe(from, to, flats); return `${words}: ${semis(total)}.`; };
+const move = (from: number, to: number, flats = false) => `${describe(from, to, flats).words}.`;
 /** What it costs to go through chords in order. */
 export const cost = (path: number[]) => path.slice(1).reduce((sum, p, i) => sum + movement(path[i], p).total, 0);
 /** Where to stand to see some places at once: near the middle of their side of the ring, turned so that no name hides another. */
@@ -66,9 +66,9 @@ function tour(id: string, title: string, about: string, drafts: Draft[], stand: 
 function oneNote(pc: number) {
   const round = tilesAround(pc).map(ofTile), name = noteName(pc);
   return tour("note", "One note, six chords", "Every note is part of six major and minor chords. They all sit on one side of the ring, because one of their notes never has to move.", [
-    { name, say: `These six chords use the note ${name}. How far is it from one to the next?`, group: round, pitches: [60 + pc], seconds: 2.2 },
+    { name, say: `These six chords use the note ${name}.`, group: round, pitches: [60 + pc], seconds: 2.2 },
     ...round.map((at, i): Draft => ({ at, name: placeName(at, true), pitches: stacked(PLACES[at].notes), seconds: 1.8, say: i ? move(round[i - 1], at, true) : `Start on ${placeName(at, true)}.` })),
-    { name: "All six", say: `${name} stays put all the way round. The whole loop, back to ${placeName(round[0], true)}, moves the other notes only ${semis(cost([...round, round[0]]))}.`, group: round, pitches: [60 + pc], seconds: 3 },
+    { name: "All six", say: `${name} stays put all the way round. Only the other notes change.`, group: round, pitches: [60 + pc], seconds: 3 },
   ], facing(round), true);
 }
 
@@ -76,7 +76,7 @@ function threeNeighbours(tile: number) {
   const home = ofTile(tile), next = neighbours(tile).map((n) => ofTile(n.tile)), name = (p: number) => placeName(p, true);
   const near = LINKS.flatMap(([a, b]) => (a === home ? [b] : b === home ? [a] : [])), far = next.filter((p) => !near.includes(p));
   const start = (say: string): Draft => ({ at: home, name: name(home), say, pitches: settled(tileNotes(tile)), seconds: 2 });
-  return tour("neighbours", "Move one finger", "On the donut three chords touch each chord, and all look equally close. Here you can see how far the moving note really goes.", [
+  return tour("neighbours", "Change one note", "On the donut three chords touch each chord. Each keeps two of its notes and changes the third.", [
     start(`${name(home)} is ${list(PLACES[home].notes.map((n) => noteName(n, true)))}.`),
     ...next.flatMap((at, i): Draft[] => [
       { at, name: name(at), pitches: settled(PLACES[at].notes), seconds: 2.8, say: move(home, at, true) },
@@ -90,15 +90,15 @@ function oneKey(key: number) {
   const strip = keyPatch(key).map(ofTile), seventh = placeOf(mod(key + 11, 12), [11, 2, 5].map((x) => mod(key + x, 12))), all = [...strip, seventh], name = noteName(key);
   return tour("key", `The chords of ${name} major`, `Take the chords of ${name} major in thirds, each sharing two notes with the last. They lead right round the ring.`, [
     ...strip.map((at, i): Draft => ({ at, name: placeName(at), pitches: full(PLACES[at].notes), seconds: 1.9, say: i ? move(strip[i - 1], at) : `Start with ${placeName(at)}.` })),
-    { name: `Key of ${name} major`, group: all, pitches: full(PLACES[maj(key)].notes), seconds: 4, say: `${placeName(seventh)} has a place here, though it has no tile on the donut. With it the seven chords close a loop, once round the ring, in ${semis(cost([...all, all[0]]))}.` },
+    { name: `Key of ${name} major`, group: all, pitches: full(PLACES[maj(key)].notes), seconds: 4, say: `${placeName(seventh)} has a place here, though it has no tile on the donut. With it the seven chords close a loop, once round the ring.` },
   ], facing(all));
 }
 
 function fourChords(key: number) {
   const loop = [maj(key), maj(key + 7), min(key + 9), maj(key + 5), maj(key)];
-  return tour("pop", "The four-chord song", "The chords I, V, vi and IV carry countless pop songs. The longer the line between two of them, the further the notes travel.", loop.map((at, i): Draft => ({
+  return tour("pop", "The four-chord song", "The chords I, V, vi and IV carry countless pop songs. Watch which notes stay and which change.", loop.map((at, i): Draft => ({
     at, name: placeName(at), pitches: full(PLACES[at].notes), seconds: i === 4 ? 3.5 : 2,
-    say: !i ? `Start on ${placeName(at)}.` : `${move(loop[i - 1], at)}${i === 4 ? ` The whole loop takes ${semis(cost(loop))}.` : ""}`,
+    say: !i ? `Start on ${placeName(at)}.` : `${move(loop[i - 1], at)}`,
   })), facing(loop.slice(0, 4)));
 }
 
@@ -108,17 +108,17 @@ function twoFiveOne(key: number) {
     const { root, notes } = PLACES[at], tones = [...notes, mod(root + extra, 12)], inside = placesInside(tones, at).map((p) => placeName(p)), name = noteName(root) + end;
     return {
       at, tones, name, pitches: full(tones), seconds: i === 2 ? 3.5 : 2.4,
-      say: `${name} is drawn at ${placeName(at)}, with ${list(inside)} inside.${i ? ` From ${placeName(parts[i - 1].at)} to ${placeName(at)} is ${semis(movement(parts[i - 1].at, at).total)}.` : ""}`,
+      say: `${name} is drawn at ${placeName(at)}, with ${list(inside)} inside.`,
     };
   }), facing(parts.map((p) => p.at)));
 }
 
 function sevenths() {
   const show = (at: number, extra: number, end: string): Draft[] => {
-    const { root, notes } = PLACES[at], tones = [...notes, mod(root + extra, 12)], add = noteName(mod(root + extra, 12)), [hidden] = placesInside(tones, at), way = movement(at, hidden).total;
+    const { root, notes } = PLACES[at], tones = [...notes, mod(root + extra, 12)], add = noteName(mod(root + extra, 12)), [hidden] = placesInside(tones, at);
     return [
       { at, name: placeName(at), pitches: full(notes), seconds: 1.8, say: `Start with ${placeName(at)}.` },
-      { at, tones, name: noteName(root) + end, pitches: full(tones), seconds: 3.4, say: `Add ${add} for ${noteName(root) + end}. Now ${list(PLACES[hidden].notes.map((n) => noteName(n)))} are all sounding too, and that is ${placeName(hidden)}, ${semis(way)} away.` },
+      { at, tones, name: noteName(root) + end, pitches: full(tones), seconds: 3.4, say: `Add ${add} for ${noteName(root) + end}. Now ${list(PLACES[hidden].notes.map((n) => noteName(n)))} are all sounding too, and that is ${placeName(hidden)}.` },
     ];
   };
   const chords = [maj(C), min(A), maj(G)];

@@ -73,7 +73,6 @@ class Exhibit {
 
   setVisible(on: boolean) { this.visible = on; this.stage.setVisible(on); }
   redraw() { this.stage.wake(); }
-  get title() { return this.figure.title; }
   get still() { return this.stage.still; }
 
   private setMode(mode: number) {
@@ -93,18 +92,18 @@ class Exhibit {
     $("spoken").textContent = `${place.name}. ${this.say.textContent}`;
   }
 
-  /** The shared player reached this chord. Returns what it sounds like here. */
-  chord(c: Step, travel = true): number[] | null {
+  /** The shared player reached this chord: show it here, or say why this figure has no place for it. */
+  chord(c: Step, travel = true) {
     const to = this.figure.chord(c, this.state, this.mode);
     if (typeof to === "string" && !this.isId(to)) {
       this.name.textContent = stepName(c);
       this.say.textContent = to;
       this.stage.light({ lit: [], paths: [] });
-      return null;
+      return;
     }
     this.travel(to, travel);
-    const place = this.figure.place(to, this.mode);
-    return place.exact ?? voicing(place.tones);
+    // Some figures draw a relative of the chord, such as C7 for C major. The song itself never changes.
+    if (this.name.textContent !== stepName(c)) this.say.textContent = `Shown here for ${stepName(c)}. ${this.say.textContent}`;
   }
   /** Some figures use a dot's name as their state; anything longer is a sentence about why the chord is missing. */
   private isId(s: string) { return !s.includes(" "); }
@@ -167,24 +166,16 @@ let song = PROGRESSIONS[0];
 let at = -1;
 let timer = 0;
 
-/** What you hear belongs to the figure nearest the middle of the screen. */
-function centre() {
-  const middle = innerHeight / 2;
-  const far = (x: Exhibit) => { const b = x.root.getBoundingClientRect(); return b.top > middle ? b.top - middle : b.bottom < middle ? middle - b.bottom : 0; };
-  return exhibits.reduce((a, b) => (far(b) < far(a) ? b : a));
-}
+/** The song sounds the same whichever figures are on screen, so that only the pictures differ. */
 function sound(i: number) {
   at = i;
-  const c = song.chords[i], heard = centre();
-  let pitches: number[] | null = null;
-  for (const x of exhibits) if (x.visible) { const p = x.chord(c); if (x === heard) pitches = p; }
-  const root = c.k * 7;
-  play(pitches ?? voicing([root, root + 7, root + (c.minor ? 3 : 4)]), PACE / 1000);
-  $("hearing").textContent = pitches ? `As heard in: ${heard.title}` : "";
+  const c = song.chords[i], root = c.k * 7;
+  for (const x of exhibits) if (x.visible) x.chord(c);
+  play(voicing([root, root + 7, root + (c.minor ? 3 : 4)]), PACE / 1000);
   chips();
 }
 function chips() { [...$("chords").children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === at))); }
-function stop() { clearInterval(timer); timer = 0; at = -1; $("play").textContent = "Play the chords"; $("hearing").textContent = ""; chips(); }
+function stop() { clearInterval(timer); timer = 0; at = -1; $("play").textContent = "Play the chords"; chips(); }
 function choose(i: number) {
   stop();
   song = PROGRESSIONS[i];

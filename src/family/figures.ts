@@ -83,7 +83,7 @@ function patch(ps: Pair[], to: (p: Pair) => V3, inset = 0.9, n = 6): V3[] {
   });
 }
 /** The same polygon cut into small pieces, so that it bulges with the surface instead of cutting through it. */
-function skin(ps: Pair[], to: (p: Pair) => V3, inset = 0.965, n = 5): V3[][] {
+function skin(ps: Pair[], to: (p: Pair) => V3, inset = 0.965, n = 10): V3[][] {
   const mid = g.middle(ps), out: V3[][] = [];
   const p = ps.map((q) => [0, 1].map((i) => mid[i] + inset * (q[i] - mid[i])) as Pair);
   const cut = ([a, b, c]: Pair[]) => {
@@ -98,7 +98,7 @@ function skin(ps: Pair[], to: (p: Pair) => V3, inset = 0.965, n = 5): V3[][] {
 }
 /** A glassy ring behind the dots, to show the surface they lie on. */
 const glass = (r: number): Tile[] => range(0, 23).flatMap((i) => range(0, 11).map((j): Tile => ({ at: ([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as Pair[]).map(([x, y]) => g.torus([(x / 24) * g.TAU, (y / 12) * g.TAU], r)), clear: 0.045 })));
-const curve = (a: Pair, b: Pair, to: (p: Pair) => V3, n = 10) => range(0, n).map((i) => to([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]));
+const curve = (a: Pair, b: Pair, to: (p: Pair) => V3, n = 24) => range(0, n).map((i) => to([a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]));
 /** The short way between two angles. */
 const near = (from: Pair, to: Pair) => [0, 1].map((i) => from[i] + mod(to[i] - from[i] + Math.PI, g.TAU) - Math.PI) as Pair;
 
@@ -132,7 +132,7 @@ const byId = (list: Named[]) => new Map(list.map((c) => [c.id, c]));
 /** A map whose dots are chords and whose lines all mean "one note moves by one semitone". */
 function semitoneMap(chords: Named[], at: (notes: number[]) => V3) {
   const graph = g.oneSemitone(chords), find = byId(chords);
-  const line = (a: Named, b: Named, n = 6) => glide(a.notes, g.laziest(a.notes, b.notes).moves, at, n) as V3[];
+  const line = (a: Named, b: Named, n = 18) => glide(a.notes, g.laziest(a.notes, b.notes).moves, at, n) as V3[];
   // Which block between two evenly spaced chords (a cube, or a tower) an edge belongs to.
   const joints = chords.filter((c) => c.kind === "aug" || c.kind === "dim7").length;
   const block = (...cs: Named[]) => { const at = cs.map((c) => { const s = g.spot(c.notes).sum; return (s / 12) * g.TAU; }); return Math.floor(mod((Math.atan2(at.reduce((s, a) => s + Math.sin(a), 0), at.reduce((s, a) => s + Math.cos(a), 0)) / g.TAU) * joints - (joints === 3 ? 0.5 : 0), joints) + 1e-6); };
@@ -146,11 +146,11 @@ function semitoneMap(chords: Named[], at: (notes: number[]) => V3) {
   return {
     graph, find,
     lines: chords.flatMap((a) => graph.get(a.id)!.filter((b) => a.id < b).map((b): Line => ({ at: line(a, find.get(b)!), hue: tint(a, find.get(b)!), strong: true }))),
-    tiles: [...faces.values()].map((f): Tile => ({ at: f.flatMap((c, i) => line(c, f[(i + 1) % 4], 4).slice(0, -1)), hue: tint(...f), clear: 0.09 })),
+    tiles: [...faces.values()].map((f): Tile => ({ at: f.flatMap((c, i) => line(c, f[(i + 1) % 4], 12).slice(0, -1)), hue: tint(...f), clear: 0.09 })),
     moves: (c: Named) => graph.get(c.id)!.map((id) => ({ label: g.longName(find.get(id)!), to: find.get(id)! })),
     way: (a: Named, b: Named): Way => {
       const path = g.route(graph, a.id, b.id), n = path.length - 1;
-      return { path: path.slice(1).flatMap((id, i) => line(find.get(path[i])!, find.get(id)!)), count: n, say: n ? `${steps(n)}: the notes move ${steps(n, "semitone")} in all.` : "The same chord again." };
+      return { path: path.slice(1).flatMap((id, i) => line(find.get(path[i])!, find.get(id)!)), count: n, say: n ? `${steps(n)}.` : "The same chord again." };
     },
   };
 }
@@ -205,7 +205,7 @@ const helix = figure<Tones>({
   tryThis: "Go up an octave: the marker rises, but it stays over the same spot.",
   model: () => ({
     pitch: 0.35, tiles: [], dots: STRANDS.map((n) => highDot(n, g.helix(n))),
-    lines: [...STRANDS.slice(1).map((n): Line => ({ at: range(0, 6).map((i) => g.helix(n - 1 + i / 6)), hue: hue(n), strong: true })), ...range(0, 12).map((n): Line => ({ at: [g.helix(n), g.helix(n + 12)] }))],
+    lines: [...STRANDS.slice(1).map((n): Line => ({ at: range(0, 18).map((i) => g.helix(n - 1 + i / 18)), hue: hue(n), strong: true })), ...range(0, 12).map((n): Line => ({ at: [g.helix(n), g.helix(n + 12)] }))],
   }),
   ...tall,
   moves: ({ notes: [r] }) => rise(r, [["Up a semitone", 1], ["Down a semitone", -1], ["Up an octave", 12], ["Down an octave", -12]]),
@@ -229,7 +229,7 @@ const doubleHelix = figure<Tones>({
       pitch: 0.3, yaw: mode ? -0.1 : -0.4,
       dots: STRANDS.map((n) => highDot(n, g.doubleHelix(n), !!mode && !g.SCALE.includes(mod(n, 12)))),
       lines: [
-        ...STRANDS.slice(2).map((n): Line => ({ at: range(0, 6).map((i) => { const [p, q] = [g.doubleHelix(n - 2), g.doubleHelix(n)], a = Math.atan2(p[0], p[2]) + (i / 6) * (Math.PI / 3); return [Math.sin(a), p[1] + ((q[1] - p[1]) * i) / 6, Math.cos(a)] as V3; }), hue: n % 2 ? 30 : 210, strong: true })),
+        ...STRANDS.slice(2).map((n): Line => ({ at: range(0, 24).map((i) => { const [p, q] = [g.doubleHelix(n - 2), g.doubleHelix(n)], a = Math.atan2(p[0], p[2]) + (i / 24) * (Math.PI / 3); return [Math.sin(a), p[1] + ((q[1] - p[1]) * i) / 24, Math.cos(a)] as V3; }), hue: n % 2 ? 30 : 210, strong: true })),
         ...STRANDS.slice(1).map((n): Line => ({ at: [g.doubleHelix(n - 1), g.doubleHelix(n)] })),
       ],
       tiles: mode ? [{ at: [at(-1, -0.15), at(1, -0.15), at(1, top), at(-1, top)], clear: 0.16 }] : [],
@@ -267,7 +267,7 @@ const cone = figure<number>({
       return i > 1 ? { id: `${i}:${pc}`, at: [x, y, z], size: 0.8, tag: g.NOTE[pc] } : { id: `${i}:${pc}`, at: [x, y, z], label: g.NOTE[pc], hue: hue(pc), size: i ? 1 : 0.9 };
     })),
     lines: LEVELS.flatMap(({ r, y }, i): Line[] => [
-      { at: range(0, 48).map((j) => [r * Math.sin((j / 48) * g.TAU), y, r * Math.cos((j / 48) * g.TAU)] as V3), strong: i < 2 },
+      { at: range(0, 144).map((j) => [r * Math.sin((j / 144) * g.TAU), y, r * Math.cos((j / 144) * g.TAU)] as V3), strong: i < 2 },
       ...(i ? g.SCALE.map((pc): Line => ({ ends: [`${i - 1}:${pc}`, `${i}:${pc}`] })) : []),
     ]),
     tiles: LEVELS.slice(1).flatMap(({ r, y }, i) => range(0, 23).map((j): Tile => {
@@ -401,8 +401,8 @@ function tunedModel(t: Tuning): Model {
   return {
     pitch: 0.72, yaw: -0.3,
     dots: places.map((p, n) => ({ id: `${n}`, at: on(p), label: t.names[n], hue: mod(places[n][0] + 4 * places[n][1], 12) * 30, size: small ? 0.85 : 1.1 })),
-    lines: places.flatMap((p): Line[] => ([[1, 0], [0, 1], [1, -1]] as Pair[]).map((d) => ({ at: curve(p, [p[0] + d[0], p[1] + d[1]], on, 8) }))),
-    tiles: places.flatMap(([a, b]) => [false, true].flatMap((minor) => skin(g.corners([a, b], minor), on, small ? 0.95 : 0.965, small ? 3 : 6).map((at): Tile => ({ at, part: true, hue: mod(a + 4 * b, 12) * 30, clear: minor ? 0.12 : 0.34 })))),
+    lines: places.flatMap((p): Line[] => ([[1, 0], [0, 1], [1, -1]] as Pair[]).map((d) => ({ at: curve(p, [p[0] + d[0], p[1] + d[1]], on, 24) }))),
+    tiles: places.flatMap(([a, b]) => [false, true].flatMap((minor) => skin(g.corners([a, b], minor), on, small ? 0.95 : 0.965, small ? 6 : 12).map((at): Tile => ({ at, part: true, hue: mod(a + 4 * b, 12) * 30, clear: minor ? 0.12 : 0.34 })))),
   };
 }
 function tuned(pick: (mode: number) => Tuning) {
@@ -433,7 +433,7 @@ const tonnetz = figure<Tuned>({
   point: "one of the 12 notes. Each triangle is then a chord: strong colour for major, pale for minor.",
   step: "a fifth, a major third or a minor third.",
   shape: "With equal frets, three major thirds bring you back to the same note, and so do four minor thirds. The endless net above can therefore be rolled up one way into a tube and the other way into a ring. That shape, a doughnut's surface, is called a torus. It shows which chords share notes, not how far notes move: F major is two tiles from C major and F minor three, yet F minor takes less movement. Dmitri Tymoczko argues that as a map of moving notes it is not truly a torus. For that, see Cube Dance.",
-  who: "Euler's net of 1739, closed up by modern theorists such as David Lewin, Brian Hyer and Richard Cohn, who read it in equal tuning. In 2016 Andrew Milne and Simon Holland asked 35 listeners how alike pairs of chords sounded: steps on this net matched their answers well, and how far the notes move added nothing.",
+  who: "Euler's net of 1739, closed up by modern theorists such as David Lewin, Brian Hyer and Richard Cohn, who read it in equal tuning. In 2016 Andrew Milne and Simon Holland asked 35 listeners how alike pairs of chords sounded: steps on this net matched their answers well.",
   links: [["Tonnetz", "https://en.wikipedia.org/wiki/Tonnetz"], ["Three kinds of distance (Tymoczko 2009)", "https://dmitri.mycpanel.princeton.edu/files/publications/distance.pdf"], ["Is it really a torus? (Tymoczko 2012)", "https://dmitri.mycpanel.princeton.edu/tonnetzes.pdf"], ["Tested on listeners (Milne and Holland 2016)", "https://oro.open.ac.uk/45862/"], ["In its defence: nets of shared notes (Yust)", "https://people.bu.edu/jyust/yustTonnetzSub.pdf"], ["Open it full size as Chord space", "space.html"]],
   tryThis: "Step to a neighbouring chord: only one corner of the triangle moves.",
   ...tuned(() => T12),
@@ -474,8 +474,8 @@ const harmonicStrip = figure<Degree>({
       ...range(0, 6).map((k): Dot => ({ id: `n${thirds[k]}`, at: toStrip(onStrip(k)), label: g.NOTE[g.SCALE[thirds[k]]], hue: hue(g.SCALE[thirds[k]]), size: 1.2 })),
       ...range(0, 6).map((k): Dot => ({ id: `c${thirds[k]}`, at: toStrip(g.middle([onStrip(k), onStrip(k + 1), onStrip(k + 2)])), label: thirds[k] === 6 ? "Bdim" : g.shortName(DEGREES[thirds[k]] as Named), bare: true })),
     ],
-    lines: range(0, 6).flatMap((k): Line[] => [{ at: curve(onStrip(k), onStrip(k + 1), toStrip, 8) }, { at: curve(onStrip(k), onStrip(k + 2), toStrip, 12), strong: true }]),
-    tiles: range(0, 6).map((k) => ({ at: patch([onStrip(k), onStrip(k + 1), onStrip(k + 2)], toStrip, 0.965, 8), hue: hue(g.SCALE[thirds[k]]), clear: 0.32 })),
+    lines: range(0, 6).flatMap((k): Line[] => [{ at: curve(onStrip(k), onStrip(k + 1), toStrip, 24) }, { at: curve(onStrip(k), onStrip(k + 2), toStrip, 36), strong: true }]),
+    tiles: range(0, 6).map((k) => ({ at: patch([onStrip(k), onStrip(k + 1), onStrip(k + 2)], toStrip, 0.965, 24), hue: hue(g.SCALE[thirds[k]]), clear: 0.32 })),
   }),
   start: { d: 0 },
   place: ({ d, note }) => {
@@ -511,7 +511,7 @@ const chordal = figure<number>({
     return {
       pitch: 0.72, yaw: 0.2,
       dots: places.map((p, d) => ({ id: `${d}`, at: on(p), label: d === 6 ? "Bdim" : g.shortName(DEGREES[d] as Named), hue: hue(g.SCALE[d]), size: 1.15 })),
-      lines: places.flatMap((p): Line[] => [{ at: curve(p, [p[0] + 1, p[1]], on, 14), strong: true }, { at: curve(p, [p[0], p[1] + 1], on, 14), hue: 60 }]),
+      lines: places.flatMap((p): Line[] => [{ at: curve(p, [p[0] + 1, p[1]], on, 42), strong: true }, { at: curve(p, [p[0], p[1] + 1], on, 42), hue: 60 }]),
       tiles: glass(SEVEN.r),
     };
   },
@@ -525,7 +525,7 @@ const chordal = figure<number>({
     let best: Pair = [9, 9];
     for (const x of range(-3, 3)) for (const y of range(-3, 3)) if (mod(x * 4 + y * 2 - (b - a), 7) === 0 && Math.abs(x) + Math.abs(y) < Math.abs(best[0]) + Math.abs(best[1])) best = [x, y];
     const p = SEVEN.places[a], n = Math.abs(best[0]) + Math.abs(best[1]);
-    const path = [...curve(p, [p[0] + best[0], p[1]], SEVEN.on, 16), ...curve([p[0] + best[0], p[1]], [p[0] + best[0], p[1] + best[1]], SEVEN.on, 16)];
+    const path = [...curve(p, [p[0] + best[0], p[1]], SEVEN.on, 48), ...curve([p[0] + best[0], p[1]], [p[0] + best[0], p[1] + best[1]], SEVEN.on, 48)];
     return { path, count: n, say: n ? `${steps(n, "root move")}.` : "The same chord again." };
   },
   unit: "root moves",
@@ -552,12 +552,12 @@ const chicken = figure<Named>({
     return {
       pitch: 0.75, yaw: -0.3,
       dots: [...TRIADS.map((c) => chordDot(c, onRing(centreOf(c)), 0.92)), ...places.map((p, n): Dot => ({ id: `n${n}`, at: on(p), label: g.NOTE[n], bare: true, size: 1.15 }))],
-      lines: TRIADS.filter((c) => c.kind === "maj").flatMap((c) => PLR.map(([, m]): Line => { const a = centreOf(c); return { at: curve(a, near(a, centreOf(m(c))), onRing, 8), strong: true }; })),
+      lines: TRIADS.filter((c) => c.kind === "maj").flatMap((c) => PLR.map(([, m]): Line => { const a = centreOf(c); return { at: curve(a, near(a, centreOf(m(c))), onRing, 24), strong: true }; })),
       tiles: places.flatMap(([a, b], n): Tile[] => {
         const cell = [[[a, b], 0], [[a, b], 1], [[a, b - 1], 0], [[a - 1, b], 1], [[a - 1, b], 0], [[a - 1, b + 1], 1]] as [Pair, number][];
         // The six chords round a note, in order.
         const mids = cell.map(([p, minor]) => g.middle(g.corners(p, !!minor))).sort((p, q) => { const t = (x: Pair) => { const f = g.flat([x[0] - a, x[1] - b]); return Math.atan2(f[1], f[0]); }; return t(p) - t(q); });
-        return skin(mids, on, 0.96, 3).map((at) => ({ at, part: true, hue: hue(n), clear: 0.24 }));
+        return skin(mids, on, 0.96, 6).map((at) => ({ at, part: true, hue: hue(n), clear: 0.24 }));
       }),
     };
   },
@@ -569,7 +569,7 @@ const chicken = figure<Named>({
   way: (a, b) => {
     const path = g.route(plr, a.id, b.id).map((id) => triadById.get(id)!), out: V3[] = [];
     let at = centreOf(a);
-    for (const c of path.slice(1)) { const next = near(at, centreOf(c)); out.push(...curve(at, next, onRing, 8)); at = next; }
+    for (const c of path.slice(1)) { const next = near(at, centreOf(c)); out.push(...curve(at, next, onRing, 24)); at = next; }
     return { path: out, count: path.length - 1, say: path.length > 1 ? `${steps(path.length - 1)}, moving one note at a time.` : "The same chord again." };
   },
   unit: "steps, one note each",
@@ -637,7 +637,7 @@ const cubes = figure<Named>({
   title: "Cube Dance",
   point: "a major, minor or augmented chord.",
   step: "one note moves by one semitone (one fret). Nothing else counts as a step.",
-  shape: "Each hexatonic loop of six fits between two augmented chords to make the eight corners of a cube. The four cubes meet corner to corner in a ring, because raising every note by four frets, one fret at a time, ends on the same augmented chord. Here the number of steps really is how far the fingers' notes travel.",
+  shape: "Each hexatonic loop of six fits between two augmented chords to make the eight corners of a cube. The four cubes meet corner to corner in a ring, because raising every note by four frets, one fret at a time, ends on the same augmented chord.",
   who: "Jack Douthett and Peter Steinbach, published in 1998. Later work showed that it sits exactly at the heart of the three-note space further down.",
   links: [["Cube Dance and its one rule (Popoff and others)", "https://arxiv.org/abs/1611.02249"], ["Why its distances can be trusted (Tymoczko 2010)", "https://www.mtosmt.org/issues/mto.10.16.1/mto.10.16.1.tymoczko.html"]],
   tryThis: "From C major, choose C augmented. From there six chords are one fret away.",
@@ -699,8 +699,8 @@ const mobius = figure<number[]>({
       flat: !!mode, pitch: 0.8, yaw: 0.5,
       dots: pairs.map((n) => { const gap = Math.min(n[1] - n[0], 12 - n[1] + n[0]); return { id: pairId(n), at: at(n), label: gap ? n.map((x) => g.NOTE[x]).join(" ") : g.NOTE[n[0]] + " " + g.NOTE[n[0]], hue: gap === 6 ? undefined : 20 + gap * 52, size: mode ? 0.74 : 0.72 }; }),
       lines: [
-        ...pairs.flatMap((n) => [[1, 0], [0, 1]].map((d): Line => ({ at: glide(n, d, at, 3).filter((p, i, all) => p && !all.slice(0, i).includes(null)) as V3[] }))),
-        ...[1, -1].map((w): Line => ({ at: range(0, 60).map((i) => wide(i / 5, w)), strong: true })),
+        ...pairs.flatMap((n) => [[1, 0], [0, 1]].map((d): Line => ({ at: glide(n, d, at, 9).filter((p, i, all) => p && !all.slice(0, i).includes(null)) as V3[] }))),
+        ...[1, -1].map((w): Line => ({ at: range(0, 180).map((i) => wide(i / 15, w)), strong: true })),
       ],
       tiles: range(0, 35).map((i) => stripTile(mode, i / 3, 1 / 3, -1, 1)),
     };
@@ -710,7 +710,7 @@ const mobius = figure<number[]>({
   chord: (c) => [pcOf(c), pcOf(c) + 7],
   pick: (id) => { const [a, b] = id.split(",").map(Number); return b - a === 5 ? [b, a + 12] : [a, b]; },
   moves: (n) => [["Both up a fret", 1, 1], ["Both down a fret", -1, -1], [`${g.NOTE[mod(n[0], 12)]} up a semitone`, 1, 0], [`${g.NOTE[mod(n[0], 12)]} down a semitone`, -1, 0], [`${g.NOTE[mod(n[1], 12)]} up a semitone`, 0, 1], [`${g.NOTE[mod(n[1], 12)]} down a semitone`, 0, -1]].map(([label, a, b]) => ({ label: label as string, to: [n[0] + (a as number), n[1] + (b as number)] })),
-  way: (a, b, mode) => { const l = g.laziest(a, b); return { path: glide(a, l.moves, pairAt(mode)), count: l.total, say: `The two notes move ${steps(l.total, "semitone")} in all.` }; },
+  way: (a, b, mode) => { const l = g.laziest(a, b); return { path: glide(a, l.moves, pairAt(mode)), count: l.total, say: "Each note goes to its nearest new place." }; },
   unit: "semitones moved, as power chords",
 });
 
@@ -735,8 +735,8 @@ const prism = figure<Named>({
       pitch: mode ? 0.3 : 0.7, yaw: mode ? 0.3 : -0.2,
       dots: [...g.multisets(3).filter((n) => !named.has(pairId(n))).map((n): Dot => ({ id: pairId(n), at: at(n), size: 0.62, dim: true })), ...CORE.map((c) => chordDot(c, at(c.notes), mode ? 0.72 : 0.8))],
       lines: [
-        ...CORE.flatMap((a) => CUBES.graph.get(a.id)!.filter((b) => a.id < b).map((b): Line => { const p = glide(a.notes, g.laziest(a.notes, CUBES.find.get(b)!.notes).moves, at, 4); return { at: p.includes(null) ? [p[0]!, p[0]!] : (p as V3[]) }; })),
-        ...EDGE.map((e): Line => ({ at: range(0, 48).map((i) => wall(i / 4, e)), strong: true })),
+        ...CORE.flatMap((a) => CUBES.graph.get(a.id)!.filter((b) => a.id < b).map((b): Line => { const p = glide(a.notes, g.laziest(a.notes, CUBES.find.get(b)!.notes).moves, at, 12); return { at: p.includes(null) ? [p[0]!, p[0]!] : (p as V3[]) }; })),
+        ...EDGE.map((e): Line => ({ at: range(0, 192).map((i) => wall(i / 16, e)), strong: true })),
         ...(mode ? [0, 12 - 1e-6].map((s): Line => ({ at: [...EDGE, EDGE[0]].map((e) => wall(s, e)), hue: 60, strong: true })) : []),
       ],
       tiles: range(0, 23).flatMap((i) => EDGE.map((e, j): Tile => ({ at: [wall(i / 2, e), wall(i / 2 + 0.5, e), wall(i / 2 + 0.5, EDGE[(j + 1) % 3]), wall(i / 2, EDGE[(j + 1) % 3])], clear: 0.055 }))),
@@ -747,7 +747,7 @@ const prism = figure<Named>({
   chord: plain,
   pick: (id) => CUBES.find.get(id) ?? undefined,
   moves: CUBES.moves,
-  way: (a, b, mode) => { const l = g.laziest(a.notes, b.notes); return { path: glide(a.notes, l.moves, threeAt(mode)), count: l.total, say: `The three notes move ${steps(l.total, "semitone")} in all.` }; },
+  way: (a, b, mode) => { const l = g.laziest(a.notes, b.notes); return { path: glide(a.notes, l.moves, threeAt(mode)), count: l.total, say: "Each note goes to its nearest new place." }; },
   unit: "semitones moved",
 });
 
@@ -775,7 +775,7 @@ const types = figure<string>({
     return {
       pitch: 0.28, yaw: 2.6,
       dots: [...KINDS].map(([id, k]): Dot => (KNOWN[id] ? { id, at: g.coneSpot(k), label: KNOWN[id][0], size: 0.78 } : { id, at: g.coneSpot(k), tag: kindNotes(id).map((x) => g.NOTE[mod(x, 12)]).join(" "), size: 0.8 })),
-      lines: [...[...kindGraph].flatMap(([a, bs]) => bs.filter((b) => a < b).map((b): Line => ({ ends: [a, b] }))), { at: range(0, 72).map((i) => at(i / 72, 1)), strong: true }],
+      lines: [...[...kindGraph].flatMap(([a, bs]) => bs.filter((b) => a < b).map((b): Line => ({ ends: [a, b] }))), { at: range(0, 216).map((i) => at(i / 216, 1)), strong: true }],
       tiles: range(0, 23).flatMap((i) => range(0, 3).map((j): Tile => ({ at: [at(i / 24, j / 4), at((i + 1) / 24, j / 4), at((i + 1) / 24, (j + 1) / 4), at(i / 24, (j + 1) / 4)] }))),
     };
   },
@@ -841,7 +841,7 @@ const listeners = figure<Named>({
     pitch: 0.75, yaw: -0.3,
     dots: KEYS.map((k) => chordDot(k, onKeys(k.angles), 0.95)),
     lines: KEYS.flatMap((k): Line[] => {
-      const to = (c: Named, look: Partial<Line>): Line => ({ at: curve(k.angles, near(k.angles, keyOf.get(c.id)!.angles), onKeys, 10), ...look });
+      const to = (c: Named, look: Partial<Line>): Line => ({ at: curve(k.angles, near(k.angles, keyOf.get(c.id)!.angles), onKeys, 30), ...look });
       return [to(g.named(k.root + 7, k.kind), { strong: k.kind === "maj", hue: k.kind === "maj" ? undefined : 60 }), ...(k.kind === "maj" ? [to(g.relative(k), {}), to(g.parallel(k), {})] : [])];
     }),
     tiles: glass(Math.min(0.5, KEY_TUBE)),
@@ -853,7 +853,7 @@ const listeners = figure<Named>({
   moves: (c) => [g.named(c.root + 7, c.kind), g.named(c.root - 7, c.kind), g.relative(c), g.parallel(c)].map((to, i) => ({ label: `${["Up a fifth", "Down a fifth", "Relative", "Parallel"][i]}: ${g.longName(to)}`, to })),
   way: (a, b) => {
     const [p, q] = [keyOf.get(a.id)!.angles, keyOf.get(b.id)!.angles], like = g.alike(a as { root: number; kind: "maj" }, b as { root: number; kind: "maj" });
-    return { path: curve(p, near(p, q), onKeys, 24), count: Math.round(100 * (1 - like)), say: a.id === b.id ? "The same key again." : `Likeness of the ratings: ${like.toFixed(2)}, where 1 is identical and below 0 is opposed.` };
+    return { path: curve(p, near(p, q), onKeys, 72), count: Math.round(100 * (1 - like)), say: a.id === b.id ? "The same key again." : `Likeness of the ratings: ${like.toFixed(2)}, where 1 is identical and below 0 is opposed.` };
   },
   unit: "points less alike in the ratings",
 });
@@ -863,7 +863,7 @@ const LINE = range(-4, 8), MAJ = range(-4, 4), MIN = range(-1, 5);
 const spId = (s: Spelled) => (s.kind ? `${s.k}${s.kind}` : `${s.k}`);
 const spName = (s: Spelled) => g.fifthsName(s.k) + (s.kind ? (s.kind === "maj" ? " major" : " minor") : "");
 const spAt = (s: Spelled) => (s.kind ? g.spiralChord(s.k, s.kind === "min") : g.spiral(s.k));
-const coil = (at: (k: number) => V3, from: number, to: number, look: Partial<Line>): Line[] => range(from * 6, to * 6 - 1).map((i) => ({ at: [at(i / 6), at((i + 1) / 6)], ...look }));
+const coil = (at: (k: number) => V3, from: number, to: number, look: Partial<Line>): Line[] => range(from * 24, to * 24 - 1).map((i) => ({ at: [at(i / 24), at((i + 1) / 24)], ...look }));
 const spiralArray = figure<Spelled>({
   id: "spiral-array",
   title: "Chew's spiral array",

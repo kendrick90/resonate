@@ -98,7 +98,7 @@ function threeNeighbours(tile: number): Pattern {
   const home = tileName(tile, true), next = neighbours(tile);
   const start = (say: string): Step => ({ ...chord(tile), name: home, say, pitches: settled(tileNotes(tile)), seconds: 2 });
   return {
-    id: "neighbours", title: "Move one finger", flats: true, keep: [tile, ...next.map((n) => n.tile)],
+    id: "neighbours", title: "Change one note", flats: true, keep: [tile, ...next.map((n) => n.tile)],
     about: "A tile has three edges. Cross one and two notes stay while a single note moves, so the change sounds smooth.",
     steps: [
       start(`${home} is ${list(tileNotes(tile).map((n) => noteName(n, true)))}.`),

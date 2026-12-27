@@ -45,9 +45,12 @@ export function turnTo(angle: number, yaw: number) {
 // its edges run through the diminished chords. The true walls, where notes double up, are four times as far out.
 const CUT = 0.25;
 const corner = (sum: number, k: number): V3 => ringSpot({ sum, gaps: [0, 1, 2].map((i) => (i === k ? 4 + 8 * CUT : 4 - 4 * CUT)) }, SCALE);
-const WALLS = Array.from({ length: 48 }, (_, i) => [0, 1, 2].map((k): V3[] => [corner(i / 4, k), corner((i + 1) / 4, k), corner((i + 1) / 4, (k + 1) % 3), corner(i / 4, (k + 1) % 3)])).flat();
-const RIMS = Array.from({ length: 48 }, (_, i) => [0, 1, 2].map((k) => [corner(i / 4, k), corner((i + 1) / 4, k)])).flat();
-const STRANDS = LINKS.map(([a, b]) => ({ a, b, at: pathBetween(a, b, 3), plain: [a, b].every((p) => PLACES[p].kind !== "dim" && PLACES[p].kind !== "sus4") }));
+/** Each piece is painted in one go at one depth, but its outline has this many bends, so that it looks like a curve. */
+const BENDS = 4;
+const PIECES = 48;
+/** The three edges, end to end. */
+const EDGES = [0, 1, 2].map((k) => Array.from({ length: PIECES * BENDS + 1 }, (_, i) => corner(i / BENDS / 4, k)));
+const STRANDS = LINKS.map(([a, b]) => ({ at: pathBetween(a, b, 3 * BENDS), plain: [a, b].every((p) => PLACES[p].kind !== "dim" && PLACES[p].kind !== "sus4") }));
 const REACH = PLACES.map((p) => [Math.hypot(p.at[0], p.at[2]), p.at[1]]);
 
 type Colours = Record<"ink" | "soft" | "card" | "bg" | "accent" | "play" | "second" | "on-second", string> & { dark: boolean };
@@ -174,27 +177,31 @@ export class Column {
     g.clearRect(0, 0, W, H);
     g.lineJoin = "round";
     const items: { depth: number; draw: () => void }[] = [];
-    const stroke = (pts: V3[], colour: string, width: number, alpha: number) => {
-      const on = pts.map(project);
-      for (let i = 1; i < on.length; i++) {
-        const [p, q] = [on[i - 1], on[i]], depth = (p.depth + q.depth) / 2;
+    type Spot = ReturnType<typeof project>;
+    const stroke = (on: Spot[], colour: string, width: number, alpha: number) => {
+      for (let i = 0; i + 1 < on.length; i += BENDS) {
+        const [p, q] = [on[i], on[i + BENDS]], depth = (p.depth + q.depth) / 2;
         items.push({ depth, draw: () => {
-          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y);
+          g.beginPath(); for (let j = i; j <= i + BENDS; j++) g.lineTo(on[j].x, on[j].y);
           g.strokeStyle = colour; g.lineWidth = width * p.scale; g.globalAlpha = alpha * air(depth);
           g.stroke();
         } });
       }
     };
 
-    for (const wall of WALLS) {
-      const pts = wall.map(project), depth = pts.reduce((sum, p) => sum + p.depth, 0) / 4;
-      items.push({ depth, draw: () => {
-        g.beginPath(); pts.forEach((p) => g.lineTo(p.x, p.y)); g.closePath();
-        g.fillStyle = paint.accent; g.globalAlpha = 0.085 * (0.5 + air(depth)); g.fill();
-      } });
-    }
-    for (const rim of RIMS) stroke(rim, paint.accent, 1.4, 0.55);
-    for (const { at, plain } of STRANDS) stroke(at, paint.soft, plain ? 1.3 : 0.9, plain ? 0.6 : 0.3);
+    const edges = EDGES.map((edge) => edge.map(project));
+    edges.forEach((a, k) => {
+      const b = edges[(k + 1) % 3];
+      for (let i = 0; i < PIECES * BENDS; i += BENDS) {
+        const end = i + BENDS, depth = (a[i].depth + a[end].depth + b[i].depth + b[end].depth) / 4;
+        items.push({ depth, draw: () => {
+          g.beginPath(); for (let j = i; j <= end; j++) g.lineTo(a[j].x, a[j].y); for (let j = end; j >= i; j--) g.lineTo(b[j].x, b[j].y); g.closePath();
+          g.fillStyle = paint.accent; g.globalAlpha = 0.085 * (0.5 + air(depth)); g.fill();
+        } });
+      }
+    });
+    for (const edge of edges) stroke(edge, paint.accent, 1.4, 0.55);
+    for (const { at, plain } of STRANDS) stroke(at.map(project), paint.soft, plain ? 1.3 : 0.9, plain ? 0.6 : 0.3);
 
     // The way here: beads along the straight line from chord to chord, smaller the longer ago.
     const steps = v.trail.length - 1;

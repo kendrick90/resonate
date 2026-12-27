@@ -56,12 +56,109 @@ const DISTANCE = 4.4;
 const TRAVEL = 0.65;
 type P2 = [x: number, y: number, depth: number, scale: number];
 
+/** How long a piece of a line or surface may be, next to the figure's size, and still be painted in one go at one depth. */
+const PIECE = 0.15;
+/** Points of a see-through grid that turn less than this (as a cosine) belong to one smooth curve. */
+const SMOOTH = 0.8;
+/** A figure ready to paint: every point once, and its lines and surfaces as short runs of those points. */
+interface Mesh { points: V3[]; lines: { on: number[]; line: Line }[]; tiles: { polygons: number[][]; tile: Tile }[] }
+
+function prepare(model: Model, reach: number): Mesh {
+  const points: V3[] = [], known = new Map<string, number>();
+  const id = (p: V3) => {
+    const key = p.map((x) => Math.round(x * 1e5)).join();
+    let i = known.get(key);
+    if (i === undefined) { known.set(key, (i = points.length)); points.push(p); }
+    return i;
+  };
+  const far = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  // Lines that carry straight on from one another are one line; then cut that into pieces of about equal length.
+  const lines: Mesh["lines"] = [], runs: { on: number[]; line: Line }[] = [];
+  for (const line of model.lines) {
+    if (!line.at) continue;
+    const on = line.at.map(id), last = runs[runs.length - 1];
+    if (last && last.line.hue === line.hue && last.line.strong === line.strong && last.on[last.on.length - 1] === on[0]) last.on.push(...on.slice(1));
+    else runs.push({ on, line });
+  }
+  for (const { on, line } of runs) {
+    let piece = [on[0]], long = 0;
+    for (let i = 1; i < on.length; i++) {
+      const step = far(points[on[i - 1]], points[on[i]]);
+      if (piece.length > 1 && long + step > PIECE * reach) { lines.push({ on: piece, line }); piece = [on[i - 1]]; long = 0; }
+      piece.push(on[i]);
+      long += step;
+    }
+    if (piece.length > 1) lines.push({ on: piece, line });
+  }
+
+  // A grid of four-sided cells is a curved surface, so its cells get curved sides, bending the way the grid itself does.
+  const isCell = (t: Tile) => !t.part && t.at.length === 4;
+  const beside = new Map<number, Set<number>>();
+  for (const t of model.tiles) if (isCell(t)) t.at.forEach((p, i) => {
+    const a = id(p), b = id(t.at[(i + 1) % 4]);
+    for (const [x, y] of [[a, b], [b, a]]) beside.set(x, (beside.get(x) ?? new Set()).add(y));
+  });
+  /** The point that carries on from a through b, if the grid does. */
+  const next = (a: number, b: number) => {
+    const [p, q] = [points[a], points[b]];
+    let best: V3 | null = null, most = SMOOTH;
+    for (const c of beside.get(b)!) {
+      const r = points[c], cos = ((q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]) + (q[2] - p[2]) * (r[2] - q[2])) / (far(p, q) * far(q, r) || 1);
+      if (c !== a && cos > most) { most = cos; best = r; }
+    }
+    return best;
+  };
+  const side = (a: number, b: number) => {
+    const [p, q, before, after] = [points[a], points[b], next(b, a), next(a, b)];
+    if (a === b || (!before && !after)) return [a];
+    return [a, ...[0.25, 0.5, 0.75].map((t) => id([0, 1, 2].map((k) => {
+      const chord = q[k] - p[k];
+      let start = before ? (q[k] - before[k]) / 2 : 0, end = after ? (after[k] - p[k]) / 2 : 0;
+      if (!before) start = 2 * chord - end;
+      if (!after) end = 2 * chord - start;
+      return p[k] + chord * t * t * (3 - 2 * t) + start * t * (1 - t) ** 2 - end * t * t * (1 - t);
+    }) as V3))];
+  };
+
+  const tiles: Mesh["tiles"] = [], patches = new Map<string, { at: V3; polygons: number[][] }[]>();
+  for (const tile of model.tiles) {
+    const on = tile.at.map(id);
+    if (!tile.part) { tiles.push({ polygons: [isCell(tile) ? on.flatMap((a, i) => side(a, on[(i + 1) % 4])) : on], tile }); continue; }
+    // Small parts that lie together are painted together: quicker, and without hairlines between them.
+    const look = `${tile.hue} ${tile.clear}`, near = patches.get(look) ?? [], at = [0, 1, 2].map((k) => tile.at.reduce((s, p) => s + p[k], 0) / tile.at.length) as V3;
+    patches.set(look, near);
+    const home = near.find((n) => far(n.at, at) < PIECE * reach);
+    if (home) home.polygons.push(on);
+    else { const patch = { at, polygons: [on] }; near.push(patch); tiles.push({ polygons: patch.polygons, tile }); }
+  }
+  return { points, lines, tiles };
+}
+/** The outer corners of a set of points, which are all it takes to find how far the set reaches. */
+function hull(points: [number, number][]) {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list: [number, number][]) => {
+    const out: [number, number][] = [];
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = [out[out.length - 2], out[out.length - 1]];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out;
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
+
 export class Stage {
   /** Called with the dot someone tapped. */
   onpick: (id: string) => void = () => {};
   readonly canvas: HTMLCanvasElement;
   private g: CanvasRenderingContext2D;
   private model: Model = { dots: [], lines: [], tiles: [] };
+  private mesh: Mesh = { points: [], lines: [], tiles: [] };
   private places = new Map<string, V3>();
   private glow: Glow = { lit: [], paths: [] };
   private levels = new Map<string, number>();
@@ -74,7 +171,7 @@ export class Stage {
   private held = false;
   private centre: V3 = [0, 0, 0];
   private size = [1, 1];
-  /** Every point as [distance from the upright axis, height], for fitting. */
+  /** The outermost points as [distance from the upright axis, height], for fitting. */
   private points: [number, number][] = [];
   private width = 0;
   private height = 0;
@@ -176,7 +273,9 @@ export class Stage {
     this.centre = [0, 1, 2].map((i) => (low[i] + high[i]) / 2) as V3;
     const out = Math.max(...all.map((p) => Math.hypot(p[0] - this.centre[0], p[2] - this.centre[2])));
     this.size = [this.model.flat ? (high[0] - low[0]) / 2 : out, (high[1] - low[1]) / 2];
-    this.points = all.map((p) => [Math.hypot(p[0] - this.centre[0], p[2] - this.centre[2]), p[1] - this.centre[1]]);
+    // Mirrored, because any point may be turned to the far side.
+    this.points = hull(all.flatMap((p): [number, number][] => { const r = Math.hypot(p[0] - this.centre[0], p[2] - this.centre[2]), y = p[1] - this.centre[1]; return [[r, y], [-r, y]]; })).filter(([r]) => r >= 0);
+    this.mesh = prepare(this.model, Math.max(...this.size));
   }
 
   wake() {
@@ -216,11 +315,12 @@ export class Stage {
   /** True when nothing on this stage is moving any more. */
   get still() { return this.settled; }
 
+  /** Cosine and sine of the turn and of the tilt, as painted now. */
+  private turned = [1, 0, 1, 0];
   private project(p: V3): P2 {
     const [x, y, z] = [p[0] - this.centre[0], p[1] - this.centre[1], p[2] - this.centre[2]];
     if (this.model.flat) return [this.width / 2 + x * this.unit, this.height / 2 - y * this.unit, 0, 1];
-    const yaw = this.yaw + 0.16 * Math.sin(this.sway * 0.45);
-    const [c, s, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(this.pitch), Math.sin(this.pitch)];
+    const [c, s, cp, sp] = this.turned;
     const x1 = x * c + z * s, z1 = z * c - x * s;
     const y2 = y * cp - z1 * sp, z2 = z1 * cp + y * sp;
     const reach = Math.max(this.size[0], this.size[1]);
@@ -244,26 +344,43 @@ export class Stage {
       wide *= 1.02;
     }
     this.unit = this.zoom * Math.min((W / 2 - pad) / (wide || 1), (H / 2 - pad * 0.8) / (high || 1));
+    const yaw = this.yaw + 0.16 * Math.sin(this.sway * 0.45);
+    this.turned = [Math.cos(yaw), Math.sin(yaw), Math.cos(this.pitch), Math.sin(this.pitch)];
+    const seen = this.mesh.points.map((p) => this.project(p));
     g.clearRect(0, 0, W, H);
     g.lineJoin = g.lineCap = "round";
     const { dark } = PALETTE;
     const items: { depth: number; draw: () => void }[] = [];
+    /**
+     * Fills polygons that lie side by side in one go, so that no hairlines show between them. Where the surface folds over at
+     * the figure's edge, the side facing the viewer and the side facing away are two layers and are filled one after the other.
+     */
+    const fill = (polygons: P2[][]) => {
+      const sides: P2[][][] = [[], []];
+      for (const on of polygons) {
+        let area = 0;
+        for (let i = 0, j = on.length - 1; i < on.length; j = i++) area += on[j][0] * on[i][1] - on[i][0] * on[j][1];
+        sides[area < 0 ? 0 : 1].push(on);
+      }
+      for (const side of sides) if (side.length) {
+        g.beginPath();
+        for (const on of side) { on.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }
+        g.fill();
+      }
+    };
     // Far things fade towards the background.
     const air = (depth: number) => (model.flat ? 1 : clamp(0.72 - depth * 0.42, 0.3, 1));
 
-    for (const tile of model.tiles) {
-      const pts = tile.at.map((p) => this.project(p));
-      const depth = pts.reduce((s, p) => s + p[2], 0) / pts.length;
-      let area = 0;
-      pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; });
+    for (const { polygons, tile } of this.mesh.tiles) {
+      const shapes = polygons.map((on) => on.map((i) => seen[i]));
+      let depth = 0, n = 0;
+      for (const on of shapes) for (const p of on) { depth += p[2]; n++; }
+      depth /= n;
       items.push({ depth, draw: () => {
-        const fill = tile.hue === undefined ? PALETTE.accent : `oklch(${dark ? 0.62 : 0.74} ${dark ? 0.09 : 0.1} ${tile.hue})`;
-        g.beginPath();
-        pts.forEach((p) => g.lineTo(p[0], p[1]));
-        g.closePath();
-        g.fillStyle = g.strokeStyle = fill;
+        const colour = tile.hue === undefined ? PALETTE.accent : `oklch(${dark ? 0.62 : 0.74} ${dark ? 0.09 : 0.1} ${tile.hue})`;
+        g.fillStyle = g.strokeStyle = colour;
         g.globalAlpha = (tile.clear ?? (tile.hue === undefined ? 0.07 : dark ? 0.2 : 0.26)) * (0.55 + 0.6 * air(depth));
-        g.fill();
+        fill(shapes);
         if (tile.part) return;
         g.globalAlpha *= 1.3;
         g.lineWidth = 0.75;
@@ -272,28 +389,26 @@ export class Stage {
     }
 
     const drawLine = (pts: P2[], line: Line, on: number) => {
-      for (let i = 1; i < pts.length; i++) {
-        const [p, q] = [pts[i - 1], pts[i]], depth = (p[2] + q[2]) / 2;
-        items.push({ depth: depth - 0.01, draw: () => {
-          g.beginPath();
-          g.moveTo(p[0], p[1]);
-          g.lineTo(q[0], q[1]);
-          g.strokeStyle = on > 0.5 ? PALETTE.play : line.hue !== undefined ? `oklch(${dark ? 0.66 : 0.6} 0.1 ${line.hue})` : line.strong ? PALETTE.accent : PALETTE.soft;
-          g.globalAlpha = air(depth) * (on > 0.5 ? 1 : line.strong ? 0.85 : line.hue !== undefined ? 0.7 : 0.38);
-          g.lineWidth = (on > 0.5 ? 2.5 : line.strong ? 2 : 1.1) * p[3];
-          // Flat ends, or see-through pieces would show a bead wherever they overlap.
-          g.lineCap = "butt";
-          g.stroke();
-          g.lineCap = "round";
-        } });
-      }
+      const p = pts[0], depth = (p[2] + pts[pts.length - 1][2]) / 2;
+      items.push({ depth: depth - 0.01, draw: () => {
+        g.beginPath();
+        for (const q of pts) g.lineTo(q[0], q[1]);
+        g.strokeStyle = on > 0.5 ? PALETTE.play : line.hue !== undefined ? `oklch(${dark ? 0.66 : 0.6} 0.1 ${line.hue})` : line.strong ? PALETTE.accent : PALETTE.soft;
+        g.globalAlpha = air(depth) * (on > 0.5 ? 1 : line.strong ? 0.85 : line.hue !== undefined ? 0.7 : 0.38);
+        g.lineWidth = (on > 0.5 ? 2.5 : line.strong ? 2 : 1.1) * p[3];
+        // Flat ends, or see-through pieces would show a bead wherever they overlap.
+        g.lineCap = "butt";
+        g.stroke();
+        g.lineCap = "round";
+      } });
     };
     for (const line of model.lines) {
       if (line.ends) {
         const [a, b] = line.ends.map((id) => this.places.get(id));
         if (a && b) drawLine([this.project(a), this.project(b)], line, Math.min(...line.ends.map((id) => this.levels.get(id) ?? 0)));
-      } else drawLine(line.at!.map((p) => this.project(p)), line, 0);
+      }
     }
+    for (const { on, line } of this.mesh.lines) drawLine(on.map((i) => seen[i]), line, 0);
 
     // The chord in motion: one ball on a chord map, or a triangle whose corners travel on a note map.
     const soft = this.t < 0.5 ? 2 * this.t * this.t : 1 - (-2 * this.t + 2) ** 2 / 2;
@@ -317,7 +432,7 @@ export class Stage {
       if (skin) {
         g.fillStyle = PALETTE.play;
         g.globalAlpha = 0.5 * soft;
-        for (const piece of skin) { g.beginPath(); piece.forEach((p) => { const q = this.project(p); g.lineTo(q[0], q[1]); }); g.closePath(); g.fill(); }
+        fill(skin.map((piece) => piece.map((p) => this.project(p))));
       }
       if (corners.length > 2 && !(skin && this.t === 1)) {
         g.fillStyle = g.strokeStyle = PALETTE.play;

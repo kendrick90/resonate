@@ -152,7 +152,7 @@ export type Partials = [times: number, level: number][];
 export const PLAIN: Partials = [1, 2, 3, 4, 5, 6].map((n) => [n, 0.55 ** (n - 1)]);
 
 let context: AudioContext | undefined, master: GainNode;
-let ringing: GainNode[] = [];
+let room: GainNode | undefined; // everything sounding now; fading the room cannot disturb the notes' own fades, which would click
 const quiet = () => new URLSearchParams(location.search).has("mute");
 /** The shared sound card, made on the first click. Everything goes through `out`; ?mute in the address silences it for tests. */
 export function audio() {
@@ -165,14 +165,21 @@ export function audio() {
   return { context, out: master, now: context.currentTime };
 }
 export function hush(fade = 0.05) {
-  if (!context) return;
-  for (const g of ringing) { g.gain.cancelScheduledValues(context.currentTime); g.gain.setTargetAtTime(0, context.currentTime, fade); }
-  ringing = [];
+  if (!context || !room) return;
+  const old = room;
+  room = undefined;
+  old.gain.setTargetAtTime(0, context.currentTime, fade);
+  setTimeout(() => old.disconnect(), fade * 10000);
+}
+function inRoom() {
+  const { context, out, now } = audio();
+  if (!room) (room = new GainNode(context, { gain: 1 })).connect(out);
+  return { context, out: room, now };
 }
 /** Sounds these pitches (in hertz) together, each built from exactly these overtones, after silencing whatever rang before. */
 export function sound(pitches: number[], { partials = PLAIN, seconds = 1.8, at = 0, keep = false }: { partials?: Partials; seconds?: number; /** Seconds from now. */ at?: number; /** Let earlier sounds ring on. */ keep?: boolean } = {}) {
-  const { context, out, now } = audio();
   if (!keep) hush();
+  const { context, out, now } = inRoom();
   const start = now + 0.01 + at, total = partials.reduce((s, [, level]) => s + level, 0) * Math.sqrt(pitches.length);
   for (const pitch of pitches) {
     const g = new GainNode(context, { gain: 0 });
@@ -187,19 +194,17 @@ export function sound(pitches: number[], { partials = PLAIN, seconds = 1.8, at =
       o.start(start);
       o.stop(start + seconds + 0.05);
     }
-    ringing.push(g);
   }
 }
 /** A short tick for rhythms: "high" for a played beat, "low" for the pulse. */
 export function tick(kind: "high" | "low", at = 0) {
-  const { context, out, now } = audio(), start = now + 0.005 + at, g = new GainNode(context, { gain: 0 });
+  const { context, out, now } = inRoom(), start = now + 0.005 + at, g = new GainNode(context, { gain: 0 });
   g.gain.setValueAtTime(kind === "high" ? 0.55 : 0.12, start);
   g.gain.exponentialRampToValueAtTime(0.0001, start + (kind === "high" ? 0.12 : 0.05));
   const o = new OscillatorNode(context, { type: "triangle", frequency: kind === "high" ? 880 : 440 });
   o.connect(g).connect(out);
   o.start(start);
   o.stop(start + 0.15);
-  ringing.push(g);
 }
 /** For tests: how loud the output is set, 0 before anything was played. */
 export const level = () => (context ? master.gain.value : 0);

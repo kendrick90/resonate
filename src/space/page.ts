@@ -94,8 +94,7 @@ function explainMove(name: string, place: number, tones: readonly number[], trai
     : full.replace("aug", " augmented").replace("dim", " diminished") !== title ? `The same three notes as ${title}, so they share a place.` : "";
   $("placed").innerHTML = `<span>${chips}</span>${text}`;
   if (place < 0 || from < 0) { $("moved").textContent = ""; return; }
-  const { total, words } = describe(from, place, flats);
-  $("moved").innerHTML = `From ${placeName(from, flats)} to ${title}: ${words}. <b>${total} semitone${total === 1 ? "" : "s"}</b> in all.`;
+  $("moved").textContent = `From ${placeName(from, flats)} to ${title}: ${describe(from, place, flats).words}.`;
 }
 
 /** Everything the picture needs to know about the chord playing now. */
@@ -489,7 +488,7 @@ function hop(ms: number, trail: readonly number[]) {
   return b === undefined ? 1 : Math.min(1, ms / (250 + 90 * movement(a, b).total));
 }
 
-const HELLO = [$("status").textContent!, "Every name is a chord of three notes. The shorter the way between two chords, the less their notes move. Play something, or try a pattern below. Drag the picture to look round it."];
+const HELLO = [$("status").textContent!, "Every name is a chord of three notes. Play something, or try a pattern below. Drag the picture to look round it."];
 function show(movement: boolean) {
   const changed = movement !== moving;
   if (HELLO.includes($("status").textContent!)) $("status").textContent = HELLO[Number(movement)];

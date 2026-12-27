@@ -61,31 +61,40 @@ const vec3 LAMP = normalize(vec3(-.45, .9, .55));
 `;
 
 const TILE_VS = `${SURFACE}
-in vec2 a_at; in vec4 a_kind; // top, distance to rim, tile, wall
+in vec2 a_at; in vec4 a_kind; in vec3 a_edge; // height, share of the way in from the rim, tile, wall; the way the rim runs, how far over the rounded edge
 uniform float u_level[${TILES}]; uniform vec2 u_mid[${TILES}]; uniform vec3 u_tint[${TILES}]; uniform vec3 u_role[${TILES}]; // main, second, hollow
 uniform vec3 u_base;
-out vec3 v_p, v_n, v_out, v_tint, v_role; out vec2 v_at; out float v_level, v_rim, v_top; flat out float v_wall, v_body;
+out vec3 v_p, v_n, v_out, v_tint, v_role; out vec2 v_at; out float v_level, v_rim, v_top, v_wall; flat out float v_body;
 void main() {
   int i = int(a_kind.z);
   v_body = i < 0 ? 1. : 0.;
   v_level = i < 0 ? 0. : u_level[i];
   v_tint = i < 0 ? u_base : u_tint[i];
   v_role = i < 0 ? vec3(0.) : u_role[i];
-  v_top = a_kind.x; v_rim = a_kind.y; v_wall = a_kind.w; v_at = a_at;
-  vec2 a = i < 0 ? a_at : mix(a_at, u_mid[i], a_kind.x * v_level * ${TAPER});
-  v_p = place(a, a_kind.x * (${FLOOR} + ${LIFT} * v_level));
-  v_n = outward(a);
-  v_out = i < 0 ? v_n : v_p - place(u_mid[i], a_kind.x * (${FLOOR} + ${LIFT} * v_level));
+  v_top = a_kind.x; v_wall = a_kind.w; v_at = a_at;
+  if (i < 0) { v_rim = 1.; v_p = place(a_at, 0.); v_n = v_out = outward(a_at); gl_Position = u_view * vec4(v_p, 1.); return; }
+  // The edge is a quarter circle from the top of the wall over to the flat of the tile.
+  float high = ${FLOOR} + ${LIFT} * v_level, bend = mix(.012, .03, v_level), over = a_edge.z * ${Math.PI / 2};
+  float inset = bend * 2.4 * (1. - cos(over)), h = a_kind.x * high - bend * (1. - sin(over)) * a_kind.x;
+  v_rim = (1. - (1. - a_kind.y) * (1. - inset)) / 3.;
+  vec2 a = mix(mix(a_at, u_mid[i], inset), u_mid[i], a_kind.x * v_level * ${TAPER});
+  v_p = place(a, h);
+  v_out = v_p - place(u_mid[i], h);
+  // The wall's own direction, worked out exactly, so that it shades as one curve and not as flat panels.
+  vec3 up = outward(a), foot = place(a_at, 0.), wall = place(mix(a_at, u_mid[i], v_level * ${TAPER}), high) - foot;
+  float b = a_at.x + u_turn;
+  vec3 along = a_edge.x * (${RING.toFixed(2)} + ${TUBE} * cos(a_at.y)) * vec3(cos(b), 0., -sin(b)) + a_edge.y * ${TUBE} * vec3(-sin(a_at.y) * sin(b), cos(a_at.y), -sin(a_at.y) * cos(b));
+  vec3 side = normalize(cross(along, wall));
+  v_n = a_edge.z >= 1. ? up : normalize(side * cos(over) + up * sin(over));
   gl_Position = u_view * vec4(v_p, 1.);
 }`;
 const TILE_FS = `${SHADE}
-in vec3 v_p, v_n, v_out, v_tint, v_role; in vec2 v_at; in float v_level, v_rim, v_top; flat in float v_wall, v_body;
+in vec3 v_p, v_n, v_out, v_tint, v_role; in vec2 v_at; in float v_level, v_rim, v_top, v_wall; flat in float v_body;
 uniform float u_glass, u_dark;
 void main() {
   vec3 n = normalize(v_n), d = normalize(u_eye - v_p);
-  bool back;
-  if (v_wall > .5) { n = normalize(cross(dFdx(v_p), dFdy(v_p))); if (dot(n, d) < 0.) n = -n; back = dot(v_out, d) < 0.; }
-  else { back = dot(n, d) < 0.; if (back) n = -n; }
+  bool back = dot(n, d) < 0.;
+  if (back) n = -n;
   float light = .62 + .48 * max(0., dot(n, LAMP));
   if (v_body > .5) {
     // As glass, the tube itself is only a sheen where it curves away.
@@ -113,7 +122,9 @@ void main() {
   // Glass: quiet tiles let the far side through, raised ones are nearly solid, and a hollow one keeps only its rim.
   float solid = mix(mix(.4, .5, u_dark), .93, hot * mix(.55, 1., known));
   solid = mix(solid, max(.34, rim), v_role.z * hot);
-  if (back) { solid *= v_wall > .5 ? .35 : .8; c *= .82; }
+  // Walls on the far side of their own tile count as its back, even where they lean into view.
+  float away = mix(back ? 1. : 0., 1. - smoothstep(-.06, .06, dot(normalize(v_out), d)), smoothstep(.2, .8, v_wall));
+  solid *= mix(1., mix(.8, .35, v_wall), away); c *= mix(1., .82, away);
   float a = mix(mix(1., max(.45, rim), v_role.z * hot), solid, u_glass);
   color = vec4(haze(c, v_p) * a, a);
 }`;
@@ -148,12 +159,11 @@ void main() {
 const DOT_FS = `${SHADE}
 in vec2 v_uv; in vec4 v_paint; in vec3 v_p; uniform vec3 u_right, u_up;
 void main() {
-  float d = length(v_uv);
-  if (d > 1.) discard;
+  float d = min(1., length(v_uv));
   if (v_paint.a < 0.) { float a = -v_paint.a * pow(1. - d, 2.); color = vec4(v_paint.rgb * a, a); return; }
   vec3 n = u_right * v_uv.x + u_up * v_uv.y + cross(u_right, u_up) * sqrt(1. - d * d);
   float light = .75 + .35 * max(0., dot(n, LAMP));
-  float a = min(1., v_paint.a) * (1. - smoothstep(1. - fwidth(d) * 1.5, 1., d));
+  float a = min(1., v_paint.a);
   float ring = max(0., v_paint.a - 1.) * smoothstep(.8 - fwidth(d), .8, d);
   color = vec4(haze(mix(v_paint.rgb * light, u_ink, ring), v_p) * a, a);
 }`;
@@ -199,70 +209,114 @@ function mesh(gl: WebGL2RenderingContext, p: WebGLProgram, data: number[], layou
   return { vao, count: data.length / stride };
 }
 
+/** Points along each side of a tile; more of them near its corners, where it bends most. */
+const SIDE = 48;
+interface Ring { /** Size next to the tile's outline. */ size: number; height: number; over: number; points: number; wall: number; /** Triangles from here to the next ring are sorted in this many patches, together with the ring before if that has the same name. */ patches: number; group: string }
+/** A tile from the foot of its wall, over the rounded edge, to its middle. Fewer points are needed further in. */
+const RINGS: Ring[] = [
+  { size: 1, height: 0, over: 0, points: SIDE * 3, wall: 1, patches: 48, group: "wall" },
+  ...[0, 1 / 3, 2 / 3, 1].map((over): Ring => ({ size: 1, height: 1, over, points: SIDE * 3, wall: Math.max(0, 1 - over * 2), patches: 48, group: over < 0.5 ? "wall" : over < 1 ? "edge" : "a" })),
+  ...[0.93, 0.86].map((size, i): Ring => ({ size, height: 1, over: 1, points: SIDE * 3, wall: 0, patches: 48, group: i ? "b" : "a" })),
+  ...[0.78, 0.7, 0.62, 0.54].map((size, i): Ring => ({ size, height: 1, over: 1, points: SIDE * 1.5, wall: 0, patches: 36, group: "bccd"[i] })),
+  ...[0.45, 0.36, 0.27, 0.18, 0.09, 0].map((size, i): Ring => ({ size, height: 1, over: 1, points: SIDE * 0.75, wall: 0, patches: 18, group: "deefff"[i] })),
+];
+
+/** The tiles and the tube under them: their points, and their triangles in small patches. */
 function tileMesh() {
-  const out: number[] = [];
-  const N = 18;
+  const points: number[] = [], patches: { tile: number; list: number[] }[] = [];
+  const patch = new Map<string, number[]>();
+  const into = (tile: number, key: string) => {
+    let list = patch.get(`${tile} ${key}`);
+    if (!list) { patch.set(`${tile} ${key}`, (list = [])); patches.push({ tile, list }); }
+    return list;
+  };
   for (let tile = 0; tile < TILES; tile++) {
     const corners = tileCorners(tile), mid = tileCentre(tile);
-    // Pull each tile in from its neighbours so the lines between notes stay visible.
-    const at = (i: number, j: number): Angles => {
-      const w = [N - i - j, i, j].map((x) => x / N);
-      const corner = (Math.max(...w) - 1 / 3) * 1.5; // blunt the tips, leaving room for the notes
-      return [0, 1].map((k) => mid[k] + 0.88 * (1 - 0.2 * corner ** 4) * (w.reduce((a, x, c) => a + x * corners[c][k], 0) - mid[k])) as Angles;
+    /** The outline, `u` running from 0 to 3 round the corners. Pulled in from the neighbours so the lines between notes stay visible. */
+    const outline = (u: number): Angles => {
+      const c = Math.floor(u), t = u - c, a = corners[mod3(c)], b = corners[mod3(c + 1)];
+      const corner = (Math.max(t, 1 - t) - 1 / 3) * 1.5; // blunt the tips, leaving room for the notes
+      return [0, 1].map((k) => mid[k] + 0.88 * (1 - 0.2 * corner ** 4) * (a[k] + (b[k] - a[k]) * t - mid[k])) as Angles;
     };
-    const top = (i: number, j: number) => out.push(...at(i, j), 1, Math.min(i, j, N - i - j) / N, tile, 0);
-    const wall = (a: [number, number], b: [number, number]) => {
-      for (const [p, h] of [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]] as const) out.push(...at(...p), h, 1, tile, 1);
-    };
-    for (let i = 0; i < N; i++) {
-      for (let j = 0; j < N - i; j++) {
-        top(i, j); top(i + 1, j); top(i, j + 1);
-        if (i + j < N - 1) { top(i + 1, j); top(i + 1, j + 1); top(i, j + 1); }
+    // Which way round the corners run decides which side of the rim is the outside.
+    const [p, q, r] = corners, sense = Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const round = Array.from({ length: SIDE * 3 }, (_, i) => {
+      const t = i / SIDE, u = t - (0.5 * Math.sin(TAU * t)) / TAU, [a, b] = [outline(u - 1e-3), outline(u + 1e-3)];
+      return { at: outline(u), along: [(b[0] - a[0]) * 500 * sense, (b[1] - a[1]) * 500 * sense] };
+    });
+    const starts = RINGS.map((ring) => {
+      const start = points.length / 9;
+      for (let i = 0; i < ring.points; i++) {
+        const { at, along } = round[(i * SIDE * 3) / ring.points];
+        points.push(...at.map((x, k) => mid[k] + (x - mid[k]) * ring.size), ring.height, 1 - ring.size, tile, ring.wall, ...along, ring.over);
       }
-      wall([i, 0], [i + 1, 0]); wall([0, i], [0, i + 1]); wall([i, N - i], [i + 1, N - i - 1]);
+      return start;
+    });
+    for (let r = 0; r + 1 < RINGS.length; r++) {
+      const outer = RINGS[r], inner = RINGS[r + 1], each = outer.points / inner.points;
+      for (let i = 0; i < inner.points; i++) {
+        const list = into(tile, `${outer.group}${Math.floor((i / inner.points) * outer.patches)}`);
+        const o = (j: number) => starts[r] + ((i * each + j) % outer.points), n = (j: number) => starts[r + 1] + ((i + j) % inner.points);
+        for (let j = 0; j < each; j++) list.push(o(j), o(j + 1), n(j < each / 2 ? 0 : 1));
+        list.push(o(1), n(1), n(0));
+      }
     }
   }
   // The dark body underneath.
-  const A = 72, B = 32;
-  const body = (i: number, j: number) => out.push((i / A) * TAU, (j / B) * TAU, 0, 1, -1, 0);
+  const A = 144, B = 64, start = points.length / 9;
+  for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) points.push((i / A) * TAU, (j / B) * TAU, 0, 1, -1, 0, 0, 0, 1);
+  const body = (i: number, j: number) => start + i * (B + 1) + j;
   for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) {
-    body(i, j); body(i + 1, j); body(i, j + 1); body(i + 1, j); body(i + 1, j + 1); body(i, j + 1);
+    into(-1, `${i >> 1},${j >> 1}`).push(body(i, j), body(i + 1, j), body(i, j + 1), body(i + 1, j), body(i + 1, j + 1), body(i, j + 1));
   }
-  return out;
+  return { points, patches };
 }
+const mod3 = (x: number) => ((x % 3) + 3) % 3;
 
-/** For every triangle: its middle on the bare surface, the way it moves when its tile rises, how much, and which tile. */
-function middles(tiles: number[]) {
-  const n = tiles.length / 18, at = new Float32Array(n * 3), up = new Float32Array(n * 3), share = new Float32Array(n), tile = new Int8Array(n);
-  for (let i = 0; i < n; i++) {
+/** For every patch: its middle on the bare surface, the way it moves when its tile rises, which way it faces if it is part of a wall, how much it rises, and which tile. */
+function middles({ points, patches }: ReturnType<typeof tileMesh>) {
+  const n = patches.length, at = new Float32Array(n * 3), up = new Float32Array(n * 3), side = new Float32Array(n * 3), share = new Float32Array(n), tile = new Int8Array(n);
+  const all = Uint16Array.from(patches.flatMap((p) => p.list)), from = new Uint32Array(n + 1);
+  patches.forEach(({ list, tile: t }, i) => {
     let ring = 0, tube = 0;
-    for (let c = 0; c < 3; c++) { ring += tiles[i * 18 + c * 6] / 3; tube += tiles[i * 18 + c * 6 + 1] / 3; share[i] += tiles[i * 18 + c * 6 + 2] / 3; }
+    for (const p of list) { ring += points[p * 9] / list.length; tube += points[p * 9 + 1] / list.length; share[i] += points[p * 9 + 2] / list.length; }
     const out = [Math.cos(tube) * Math.sin(ring), Math.sin(tube), Math.cos(tube) * Math.cos(ring)];
     up.set(out, i * 3);
     at.set([RING * Math.sin(ring) + TUBE * out[0], TUBE * out[1], RING * Math.cos(ring) + TUBE * out[2]], i * 3);
-    tile[i] = tiles[i * 18 + 4];
-  }
-  const bin = new Uint16Array(n), order = new Uint16Array(n * 3);
+    tile[i] = t;
+    // Walls and rounded edges face away from the middle of their tile.
+    if (t >= 0 && list.some((p) => points[p * 9 + 8] < 1)) {
+      const [a, b] = tileCentre(t), s = RING + TUBE * Math.cos(b);
+      side.set([at[i * 3] - s * Math.sin(a), at[i * 3 + 1] - TUBE * Math.sin(b), at[i * 3 + 2] - s * Math.cos(a)], i * 3);
+    }
+    from[i + 1] = from[i] + list.length;
+  });
+  const bin = new Uint16Array(n), ranked = new Uint16Array(n), order = new Uint16Array(all.length);
   const BINS = 4096, NEAR = 1.9, count = new Uint32Array(BINS + 1);
   /** Far to near, as glass has to be painted. Steps this fine are far smaller than a tile is thick. */
-  return (eye: V3, far: number, levels: Float32Array) => {
+  return (eye: V3, far: number, levels: Float32Array, solid: boolean) => {
     count.fill(0);
     for (let i = 0; i < n; i++) {
       // The tube lies just under the tiles, so it always counts as a little farther in.
       const h = tile[i] < 0 ? -0.06 : share[i] * (FLOOR + LIFT * levels[tile[i]]), j = i * 3;
-      const d = Math.hypot(at[j] + up[j] * h - eye[0], at[j + 1] + up[j + 1] * h - eye[1], at[j + 2] + up[j + 2] * h - eye[2]);
-      bin[i] = clamp(((far + NEAR - d) / (2 * NEAR)) * BINS, 0, BINS - 1);
+      const x = at[j] + up[j] * h - eye[0], y = at[j + 1] + up[j + 1] * h - eye[1], z = at[j + 2] + up[j + 2] * h - eye[2];
+      // The far walls of a tile are behind its rounded edge, and that is behind its top, even where they meet.
+      // When nothing is see-through the tube goes first: between the tiles it would leave hairlines along their seams.
+      const behind = tile[i] < 0 ? (solid ? 9 : 0) : side[j] * x + side[j + 1] * y + side[j + 2] * z > 0 ? 0.2 - 0.14 * share[i] : 0;
+      bin[i] = clamp(((far + NEAR - behind - Math.sqrt(x * x + y * y + z * z)) / (2 * NEAR)) * BINS, 0, BINS - 1);
       count[bin[i] + 1]++;
     }
     for (let b = 0; b < BINS; b++) count[b + 1] += count[b];
-    for (let i = 0; i < n; i++) { const k = count[bin[i]]++ * 3; order[k] = i * 3; order[k + 1] = i * 3 + 1; order[k + 2] = i * 3 + 2; }
+    for (let i = 0; i < n; i++) ranked[count[bin[i]]++] = i;
+    let to = 0;
+    for (let k = 0; k < n; k++) for (let j = from[ranked[k]], end = from[ranked[k] + 1]; j < end; j++) order[to++] = all[j];
     return order;
   };
 }
 
 function lineMesh() {
   const out: number[] = [];
-  const N = 20;
+  const N = 64;
   EDGES.forEach(({ at, by }, line) => {
     for (let i = 0; i < N; i++) for (const [t, side] of [[i, -1], [i + 1, -1], [i, 1], [i + 1, -1], [i + 1, 1], [i, 1]]) out.push(...at, ...by, t / N, side, line);
   });
@@ -275,6 +329,8 @@ const TRAIL = 5;
 const noteHeight = (glow: number) => 0.03 + 0.09 * glow;
 const ballSize = (glow: number) => 0.082 + 0.028 * glow;
 const MAX_DOTS = 700;
+/** Corners of the disc a ball is drawn on: enough to be round at any size. */
+const ROUND = 64;
 const DARK = "#221700", FONT = '"Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif';
 interface Box { l: number; r: number; t: number; b: number }
 interface Tag {
@@ -350,7 +406,7 @@ export class Scene {
   private build() {
     const gl = this.gl;
     const tiles = program(gl, TILE_VS, TILE_FS), lines = program(gl, LINE_VS, LINE_FS), dots = program(gl, DOT_VS, DOT_FS);
-    const dotVao = mesh(gl, dots.p, [-1, -1, 1, -1, -1, 1, 1, 1], [["a_corner", 2]]).vao!;
+    const dotVao = mesh(gl, dots.p, Array.from({ length: ROUND }, (_, i) => [Math.cos((i / ROUND) * TAU), Math.sin((i / ROUND) * TAU)]).flat(), [["a_corner", 2]]).vao!;
     const dotBuffer = gl.createBuffer()!, order = gl.createBuffer()!, triangles = tileMesh();
     gl.bindBuffer(gl.ARRAY_BUFFER, dotBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, MAX_DOTS * 32, gl.DYNAMIC_DRAW);
@@ -362,7 +418,7 @@ export class Scene {
     }
     this.draw = {
       tiles, lines, dots, dotVao, dotBuffer, order, sort: middles(triangles),
-      tileMesh: mesh(gl, tiles.p, triangles, [["a_at", 2], ["a_kind", 4]]),
+      tileMesh: mesh(gl, tiles.p, triangles.points, [["a_at", 2], ["a_kind", 4], ["a_edge", 3]]),
       lineMesh: mesh(gl, lines.p, lineMesh(), [["a_line", 4], ["a_side", 3]]),
     };
     gl.enable(gl.DEPTH_TEST);
@@ -506,11 +562,11 @@ export class Scene {
     gl.bindBuffer(gl.ARRAY_BUFFER, dotBuffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, all);
     gl.enable(gl.BLEND);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, first);
+    gl.drawArraysInstanced(gl.TRIANGLE_FAN, 0, ROUND, first);
 
-    // Then the tiles and the tube, every triangle from the farthest to the nearest.
+    // Then the tiles and the tube, patch by patch from the farthest to the nearest.
     const turn = this.turned, ground = Math.cos(this.at.tilt) * far;
-    const order = this.draw.sort([-ground * Math.sin(turn), eye[1], ground * Math.cos(turn)], far, this.levels);
+    const order = this.draw.sort([-ground * Math.sin(turn), eye[1], ground * Math.cos(turn)], far, this.levels, this.clearness < 0.02);
     at = use(tiles);
     gl.uniform1fv(at("u_level"), this.levels);
     gl.uniform3fv(at("u_tint"), paint.tints);
@@ -522,6 +578,8 @@ export class Scene {
     gl.bindVertexArray(solid.vao);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.draw.order);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STREAM_DRAW);
+    // Glass is only ever painted over. If it also hid things, a patch painted a moment too late would leave a hole.
+    gl.depthMask(this.clearness < 0.5);
     gl.drawElements(gl.TRIANGLES, order.length, gl.UNSIGNED_SHORT, 0);
 
     // Halos are light, not objects: they never hide anything.
@@ -531,7 +589,7 @@ export class Scene {
     gl.depthMask(false);
     gl.disable(gl.DEPTH_TEST);
     for (const [i, name] of ["a_dot", "a_paint"].entries()) gl.vertexAttribPointer(gl.getAttribLocation(dots.p, name), 4, gl.FLOAT, false, 32, first * 32 + i * 16);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, all.length / 8 - first);
+    gl.drawArraysInstanced(gl.TRIANGLE_FAN, 0, ROUND, all.length / 8 - first);
     for (const [i, name] of ["a_dot", "a_paint"].entries()) gl.vertexAttribPointer(gl.getAttribLocation(dots.p, name), 4, gl.FLOAT, false, 32, i * 16);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);

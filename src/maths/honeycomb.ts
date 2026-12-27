@@ -101,7 +101,7 @@ export const honeycomb: Piece = {
   see: "Every hexagon holds a note, and every corner holds a chord made of the three notes around it. Where two chords are joined, they share two notes. The map repeats for ever, so whatever you choose lights up again, more faintly, wherever it comes back.",
   tryThis: "Tap the note C and hear the only six major and minor chords that contain it. Then tap one of those chords and see which three notes hold it up.",
   why: "Read it from a note and you get chords for a melody: hold one note and any chord around it will fit. Read it from a chord and you get its closest relatives. Bend this flat map round until the repeats meet and it becomes the site's 3D donut, with no names hidden at the back.",
-  limits: "Steps on the map are not always the size of the move under your fingers. From chord to chord, C major is two steps from F major and three from F minor, yet F minor is the smaller move: its notes travel 2 semitones in all, against 3. Dmitri Tymoczko made this point in 2010.",
+  limits: "Only plain major and minor chords are here: sevenths, sus chords and the order of the notes are left out. Sharing notes is also just one reason two chords go well together.",
   who: "The net of notes goes back to Leonhard Euler (1739), and the net of chords was drawn by several people later. Jeffrey Boland and Lane Hughston put both on one honeycomb in a 2026 preprint, which means other experts may not have checked it yet; they mention a similar one by Cubarsi (2024).",
   links: [["The same map as a 3D donut", "space.html"], ["Boland and Hughston 2026", "https://arxiv.org/abs/2604.19960"], ["Tymoczko 2010", "https://mtosmt.org/issues/mto.10.16.1/mto.10.16.1.tymoczko.html"]],
   mount(box) {

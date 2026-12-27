@@ -62,7 +62,7 @@ export function closest(t: Tile, tuning: Tuning, chord: { root: number; kind: st
 /** The three tiles that share a side, and so two notes: same root, relative, and the one that moves the root. */
 export const neighbours = ({ at: [a, b], minor }: Tile): Tile[] =>
   ([[a, b], minor ? [a + 1, b - 1] : [a - 1, b + 1], [a, minor ? b - 1 : b + 1]] as Pair[]).map((at) => ({ at, minor: !minor }));
-/** What changes on the way to a neighbour: the two notes that stay, and how far the third finger slides on its own string for the new note. */
+/** What changes on the way to a neighbour: the two notes that stay, the one that goes and the one that replaces it (`slide` semitones away). */
 export function step(from: Tile, to: Tile, tuning: Tuning) {
   const old = fingers(from, tuning), next = fingers(to, tuning).map((f) => f.note);
   const moved = old.find((f) => !next.includes(f.note))!, note = next.find((n) => !old.some((f) => f.note === n))!;
@@ -158,10 +158,9 @@ export const neck: Piece = {
     const next = row(box);
     next.append("Next door:");
     const doors = [0, 1, 2].map((i) => button(next, "", () => {
-      const to = neighbours(tile)[i], { stay, moved, note, slide } = step(tile, to, tuning), fret = moved.fret + slide;
+      const to = neighbours(tile)[i], { stay, moved, note } = step(tile, to, tuning);
       const near = onNeck(to, tuning) ? "" : " The triangle next door falls off the edge, so this is its nearest copy.";
-      go(closest(to, tuning), ` ${NOTE[stay[0]]} and ${NOTE[stay[1]]} stay, ${NOTE[moved.note]} becomes ${NOTE[note]}.${near}`
-        + (fret >= 0 ? ` Short cut: from the last chord, slide only that finger ${Math.abs(slide)} ${Math.abs(slide) > 1 ? "frets" : "fret"} ${slide > 0 ? "up" : "back"}.` : ""));
+      go(closest(to, tuning), ` ${NOTE[stay[0]]} and ${NOTE[stay[1]]} stay, ${NOTE[moved.note]} becomes ${NOTE[note]}.${near}`);
     }));
     const pick = row(box);
     const root = slider(pick, "Root", { min: 0, max: 11, value: 0 }, (v) => NOTE[v], (v) => go(closest(tile, tuning, { ...chordOf(tile), root: v })));
